@@ -10,6 +10,7 @@ import {
   Sun,
 } from "@lucide/astro";
 import logoDark from "../../artwork/public/brand/logo-horizontal-dark.svg?url&no-inline";
+import logoLight from "../../artwork/public/brand/logo-horizontal-light.svg?url&no-inline";
 import touchIcon from "../../artwork/public/apple-touch-icon.png?url";
 import ogImage from "../../artwork/public/social/og-image.png?url";
 import "../styles/global.css";
@@ -43,7 +44,16 @@ const destinations = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#10172A" />
+    <meta
+      name="theme-color"
+      content="#ffffff"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#101b2f"
+      media="(prefers-color-scheme: dark)"
+    />
     <script is:inline>
       (() => {
         const key = "oauth-how-theme";
@@ -66,6 +76,14 @@ const destinations = [
         function applyTheme() {
           const theme = currentTheme();
           root.dataset.theme = theme;
+          for (const meta of document.querySelectorAll(
+            'meta[name="theme-color"]',
+          )) {
+            meta.setAttribute(
+              "content",
+              theme === "dark" ? "#101b2f" : "#ffffff",
+            );
+          }
           const toggle = document.querySelector("[data-theme-toggle]");
           if (!(toggle instanceof HTMLButtonElement)) return;
           const label = `Switch to ${theme === "dark" ? "light" : "dark"} mode`;
@@ -123,7 +141,20 @@ const destinations = [
     <header class="site-header">
       <div class="wrap header-inner">
         <a class="wordmark" href="/" aria-label="oauth.how home">
-          <img src={logoDark} alt="" width="160" height="32" />
+          <img
+            class="wordmark-light"
+            src={logoLight}
+            alt=""
+            width="160"
+            height="32"
+          />
+          <img
+            class="wordmark-dark"
+            src={logoDark}
+            alt=""
+            width="160"
+            height="32"
+          />
         </a>
         <nav class="main-nav" aria-label="Main navigation">
           {destinations.map(({ href, label, icon: Icon }) => (
@@ -165,7 +196,20 @@ const destinations = [
     <footer class="site-footer">
       <div class="wrap footer-inner">
         <a class="wordmark" href="/" aria-label="oauth.how home">
-          <img src={logoDark} alt="" width="128" height="26" />
+          <img
+            class="wordmark-light"
+            src={logoLight}
+            alt=""
+            width="128"
+            height="26"
+          />
+          <img
+            class="wordmark-dark"
+            src={logoDark}
+            alt=""
+            width="128"
+            height="26"
+          />
         </a>
         <p>Interactive lessons for OAuth and identity.</p>
         <nav aria-label="Footer navigation">

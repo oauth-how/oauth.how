@@ -105,11 +105,7 @@ pre code {
 
 .site-header,
 .site-footer {
-  --muted: var(--diagram-muted);
-  --accent: var(--brand-cyan);
-  --border: var(--diagram-border);
-  --focus: var(--brand-cyan);
-  background: var(--brand-navy);
+  background: var(--surface);
 }
 .site-header {
   border-bottom: 1px solid var(--border);
@@ -130,6 +126,21 @@ pre code {
   display: block;
   width: 10rem;
   height: auto;
+}
+.wordmark img.wordmark-dark,
+:root[data-theme="dark"] .wordmark img.wordmark-light {
+  display: none;
+}
+:root[data-theme="dark"] .wordmark img.wordmark-dark {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .wordmark img.wordmark-light {
+    display: none;
+  }
+  :root:not([data-theme="light"]) .wordmark img.wordmark-dark {
+    display: block;
+  }
 }
 .main-nav,
 .footer-inner nav {
@@ -161,7 +172,7 @@ pre code {
   position: absolute;
   inset: auto 0.25rem -1px;
   height: 2px;
-  background: var(--brand-cyan);
+  background: var(--accent);
 }
 .main-nav a:hover,
 .footer-inner nav a:hover {
@@ -174,15 +185,15 @@ pre code {
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
-  color: var(--diagram-ink);
+  color: var(--muted);
   background: transparent;
-  border: 1px solid var(--diagram-line);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   cursor: pointer;
 }
 .theme-toggle:hover {
   color: var(--accent);
-  background: var(--diagram-strip);
+  background: var(--accent-wash);
   border-color: var(--accent);
 }
 .theme-toggle[hidden],

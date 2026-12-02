@@ -14,25 +14,51 @@ test("follows the system theme and preserves manual choices across pages", async
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   const root = page.locator("html");
+  const header = page.locator(".site-header");
+  const footer = page.locator(".site-footer");
   await expect(root).toHaveCSS("background-color", "rgb(11, 18, 34)");
+  await expect(header).toHaveCSS("background-color", "rgb(16, 27, 47)");
+  await expect(footer).toHaveCSS("background-color", "rgb(16, 27, 47)");
+  await expect(header.locator(".wordmark-dark")).toBeVisible();
+  await expect(header.locator(".wordmark-light")).toBeHidden();
+  await expect(footer.locator(".wordmark-dark")).toBeVisible();
+  await expect(footer.locator(".wordmark-light")).toBeHidden();
 
   await page.emulateMedia({ colorScheme: "light" });
   await expect(root).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(header).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(footer).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(header.locator(".wordmark-light")).toBeVisible();
+  await expect(header.locator(".wordmark-dark")).toBeHidden();
+  await expect(footer.locator(".wordmark-light")).toBeVisible();
+  await expect(footer.locator(".wordmark-dark")).toBeHidden();
 
   const darkToggle = page.getByRole("button", { name: "Switch to dark mode" });
   await darkToggle.press("Enter");
   await expect(root).toHaveCSS("background-color", "rgb(11, 18, 34)");
+  await expect(header).toHaveCSS("background-color", "rgb(16, 27, 47)");
+  await expect(footer).toHaveCSS("background-color", "rgb(16, 27, 47)");
+  await expect(header.locator(".wordmark-dark")).toBeVisible();
+  await expect(footer.locator(".wordmark-dark")).toBeVisible();
 
   await page
     .getByRole("navigation", { name: "Main navigation" })
     .getByRole("link", { name: "Learn" })
     .click();
   await expect(root).toHaveCSS("background-color", "rgb(11, 18, 34)");
+  await expect(header).toHaveCSS("background-color", "rgb(16, 27, 47)");
+  await expect(footer).toHaveCSS("background-color", "rgb(16, 27, 47)");
 
   await page.emulateMedia({ colorScheme: "dark" });
   await page.getByRole("button", { name: "Switch to light mode" }).click();
   await page.reload();
   await expect(root).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(header).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(footer).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(header.locator(".wordmark-light")).toBeVisible();
+  await expect(header.locator(".wordmark-dark")).toBeHidden();
+  await expect(footer.locator(".wordmark-light")).toBeVisible();
+  await expect(footer.locator(".wordmark-dark")).toBeHidden();
 });
 
 test("serves all lesson directory indexes with production canonicals and a sitemap", async ({
