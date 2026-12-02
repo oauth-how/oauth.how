@@ -16,9 +16,14 @@ test("follows the system theme and preserves manual choices across pages", async
   const root = page.locator("html");
   const header = page.locator(".site-header");
   const footer = page.locator(".site-footer");
+  const compactDemo = page.locator(".simulation-compact");
   await expect(root).toHaveCSS("background-color", "rgb(11, 18, 34)");
   await expect(header).toHaveCSS("background-color", "rgb(16, 27, 47)");
   await expect(footer).toHaveCSS("background-color", "rgb(16, 27, 47)");
+  await expect(compactDemo.locator(".diagram-pane")).toHaveCSS(
+    "background-color",
+    "rgb(16, 23, 42)",
+  );
   await expect(header.locator(".wordmark-dark")).toBeVisible();
   await expect(header.locator(".wordmark-light")).toBeHidden();
   await expect(footer.locator(".wordmark-dark")).toBeVisible();
@@ -28,6 +33,11 @@ test("follows the system theme and preserves manual choices across pages", async
   await expect(root).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(header).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(footer).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(compactDemo).toHaveCSS("border-top-color", "rgb(16, 23, 42)");
+  await expect(compactDemo.locator(".diagram-pane")).toHaveCSS(
+    "background-color",
+    "rgb(248, 250, 252)",
+  );
   await expect(header.locator(".wordmark-light")).toBeVisible();
   await expect(header.locator(".wordmark-dark")).toBeHidden();
   await expect(footer.locator(".wordmark-light")).toBeVisible();
@@ -169,4 +179,37 @@ test("steps through the compact live flow from the homepage first viewport", asy
   );
   await demo.getByRole("button", { name: "Previous", exact: true }).click();
   await expect(demo.getByText("Step 1 of 14")).toBeVisible();
+});
+
+test("keeps homepage hero copy and compact demo height stable across all steps", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto("/");
+  const copy = page.locator(".hero-copy");
+  const card = page.locator(".simulation-compact");
+  const detail = card.locator(".http-message, .preview-explanation");
+  const next = card.getByRole("button", { name: "Next", exact: true });
+  await expect(next).toBeEnabled();
+
+  const initialCopy = await copy.boundingBox();
+  const initialCard = await card.boundingBox();
+  const initialDetail = await detail.boundingBox();
+  expect(initialCopy).not.toBeNull();
+  expect(initialCard).not.toBeNull();
+  expect(initialDetail).not.toBeNull();
+
+  for (let step = 2; step <= 14; step += 1) {
+    await next.click();
+    await expect(card.getByText(`Step ${step} of 14`)).toBeVisible();
+    const currentCopy = await copy.boundingBox();
+    const currentCard = await card.boundingBox();
+    const currentDetail = await detail.boundingBox();
+    expect(currentCopy?.y).toBe(initialCopy?.y);
+    expect(currentCopy?.height).toBe(initialCopy?.height);
+    expect(currentCard?.y).toBe(initialCard?.y);
+    expect(currentCard?.height).toBe(initialCard?.height);
+    expect(currentDetail?.y).toBe(initialDetail?.y);
+    expect(currentDetail?.height).toBe(initialDetail?.height);
+  }
 });
