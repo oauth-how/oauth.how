@@ -1,0 +1,45 @@
+---
+title: Scopes and resource/action permissions
+description: Understand how OAuth scopes bound client delegation while the API enforces user and resource permissions.
+track: authorization
+order: 9
+diagram: authz-scopes-vs-permissions
+references:
+  - label: RFC 6749 §3.3 · Access Token Scope
+    url: https://www.rfc-editor.org/rfc/rfc6749.html#section-3.3
+  - label: RFC 6750 §3.1 · Error Codes (insufficient_scope)
+    url: https://www.rfc-editor.org/rfc/rfc6750.html#section-3.1
+  - label: RFC 9396 · OAuth 2.0 Rich Authorization Requests
+    url: https://www.rfc-editor.org/rfc/rfc9396.html
+---
+
+A common mistake when adopting OAuth 2.0 is treating a `scope` string like `books:read` as a complete authorization system. In OAuth, scopes describe **delegation boundaries for a client**, not everything a resource server needs to decide whether an operation is allowed.
+
+## Effective access is an intersection
+
+When Reading List calls the Library API with an access token carrying `books:read`, the API evaluates three independent inputs:
+
+1. **The user’s own rights.** What is Mina herself allowed to do in the library? A delegated token must never elevate a client beyond what the resource owner can do.
+2. **The token’s delegated scopes.** What subset of Mina’s rights did she approve for Reading List? Even if Mina can edit List `#42` directly in the library, Reading List cannot edit it with a `books:read`-only token.
+3. **The resource policy.** Does List `#42` belong to Mina or to another reader? Holding `books:read` lets Reading List read Mina’s saved books, never Sam’s private list `#99`.
+
+## Designing clear scope names
+
+[RFC 6749 §3.3](https://www.rfc-editor.org/rfc/rfc6749.html#section-3.3) defines `scope` as a space-delimited list of case-sensitive strings and leaves the naming syntax to each API. A widely readable convention pairs a resource noun with an action verb (such as `books:read` and `books:write`), keeping scopes coarse enough to explain on a consent screen while separating read from write or destructive actions.
+
+When a client presents a valid token whose scopes do not cover the requested operation, [RFC 6750 §3.1](https://www.rfc-editor.org/rfc/rfc6750.html#section-3.1) specifies returning `403 Forbidden` with `WWW-Authenticate: Bearer error="insufficient_scope", scope="books:write"` so the client knows what additional approval to request.
+
+## When flat scopes are not enough
+
+Flat strings cannot easily express fine-grained constraints such as “read only List `#42`” or “transfer up to 25 USD to a specific recipient.” [RFC 9396 (Rich Authorization Requests)](https://www.rfc-editor.org/rfc/rfc9396.html) adds a structured JSON `authorization_details` parameter so clients can request typed, resource-specific permissions without exploding the scope catalog.
+
+## Check your understanding
+
+Mina has permission to edit her own saved book list (`#42`) in the library, and she connects Reading List with only the `books:read` scope. Reading List sends `PATCH /v1/lists/42`. What should the Library API return?
+
+<details>
+  <summary>Reveal the answer</summary>
+  `403 Forbidden` with `error="insufficient_scope"` in the `WWW-Authenticate`
+  header. Although Mina can edit List `#42`, the delegated access token only
+  authorizes read access.
+</details>

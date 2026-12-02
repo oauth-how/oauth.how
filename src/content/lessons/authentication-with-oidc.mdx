@@ -1,0 +1,48 @@
+---
+title: Authentication with OpenID Connect
+description: Layer interoperable sign-in on top of OAuth 2.0 using the openid scope, PKCE, nonce, and an ID token.
+track: oidc
+order: 4
+simulation: oidc-authorization-code
+references:
+  - label: OpenID Connect Core §1 · Introduction
+    url: https://openid.net/specs/openid-connect-core-1_0.html#Introduction
+  - label: OpenID Connect Core §3.1.2 · Authorization Code Flow
+    url: https://openid.net/specs/openid-connect-core-1_0.html#CodeFlowAuth
+  - label: OpenID Connect Core §3.1.3.7 · ID Token Validation
+    url: https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
+  - label: RFC 9700 §2.1 · Protecting redirect-based flows
+    url: https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1
+---
+
+OAuth 2.0 delegates access to an API, but it does not define a standard way for Reading List to learn who signed in. If Reading List tried to treat an OAuth access token as proof of identity, it would run into tokens it cannot safely parse, missing audience checks, and token-substitution risks.
+
+**OpenID Connect (OIDC)** builds an interoperable identity layer directly on top of OAuth 2.0. Reading List acts as a **Relying Party (RP)**, and the library sign-in service acts as an **OpenID Provider (OP)**.
+
+## What changes from plain OAuth 2.0?
+
+An OpenID Connect sign-in reuses the Authorization Code + PKCE flow with three key additions:
+
+- **The `openid` scope.** Including `openid` in `scope` tells the OpenID Provider that the client is making an OIDC authentication request. Additional standard scopes such as `profile` and `email` request identity claims.
+- **A fresh `nonce`.** The client generates a random, single-use `nonce`, binds it to the browser’s pending sign-in transaction, and sends it in the authorization request. The provider echoes that exact value inside the signed ID token.
+- **An `id_token` in the token response.** Alongside an access token (used for `/userinfo` or APIs), the token endpoint returns a signed JWT `id_token` whose audience (`aud`) is the client itself.
+
+## Why Authorization Code + PKCE is preferred
+
+Earlier versions of OpenID Connect defined the Implicit (`response_type=id_token`) and Hybrid flows, which return tokens directly in browser URL fragments. Current security guidance in [RFC 9700 §2.1](https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1) recommends the **Authorization Code flow with PKCE** for both confidential web apps and browser-based single-page apps so tokens stay off browser URLs and history.
+
+## From ID token to local session
+
+An ID token proves that an authentication event occurred at the OpenID Provider. Once Reading List validates the ID token signature, issuer, audience, expiry, and `nonce`, it creates its own local application session (for example, an `HttpOnly`, `Secure`, `SameSite=Lax` cookie) keyed by the provider’s `(iss, sub)` pair. How long that local session lasts is an application decision, separate from the ID token’s short lifetime.
+
+## Check your understanding
+
+Mina clicks **Sign in with Library** in Reading List. The token endpoint returns both an `access_token` and an `id_token`. Which token establishes Mina’s identity in Reading List, and why?
+
+<details>
+  <summary>Reveal the answer</summary>
+  The validated `id_token` establishes Mina’s identity in Reading List because
+  it is signed by the OpenID Provider for Reading List’s `client_id` (`aud`) and
+  bound to the sign-in attempt by `nonce`. The `access_token` is meant to call
+  `/userinfo` or a resource server, not to prove sign-in.
+</details>

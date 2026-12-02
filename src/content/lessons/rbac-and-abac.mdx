@@ -1,0 +1,56 @@
+---
+title: RBAC and ABAC
+description: Compare role-based and attribute-based access control and decide what belongs in a token versus the API.
+track: authorization
+order: 10
+diagram: authz-rbac-vs-abac
+references:
+  - label: NIST SP 800-162 · Guide to Attribute Based Access Control (ABAC)
+    url: https://csrc.nist.gov/pubs/sp/800/162/upd2/final
+  - label: RFC 9068 §2.2.3.1 · Authorization Claims in JWT Access Tokens
+    url: https://www.rfc-editor.org/rfc/rfc9068.html#section-2.2.3.1
+  - label: RFC 6749 §7 · Accessing Protected Resources
+    url: https://www.rfc-editor.org/rfc/rfc6749.html#section-7
+---
+
+Once an API confirms who the token represents (`sub`) and which scopes were delegated (`scope`), it still needs a policy model to decide whether a specific request is permitted. Two foundational models cover most application needs: **RBAC** and **ABAC**.
+
+## Role-Based Access Control (RBAC)
+
+In **RBAC**, permissions are attached to named roles (`reader`, `librarian`, `catalog-admin`), and users are assigned to one or more roles.
+
+- **Strengths:** Simple to reason about, easy to audit (“who has `catalog-admin`?”), and aligns naturally with organizational job functions.
+- **Limits:** Pure RBAC struggles when access depends on _which_ record is being accessed. Representing “can edit List `#42`” as a role (`list-42-editor`) leads to **role explosion**.
+
+## Attribute-Based Access Control (ABAC)
+
+In **ABAC**, a policy engine evaluates attributes of four inputs at request time:
+
+| Input       | Example attributes                                     |
+| ----------- | ------------------------------------------------------ |
+| Subject     | `sub`, `roles`, `tenant_id`, `email_verified`          |
+| Resource    | `owner_id`, `visibility` (`private` / `shared`), `org` |
+| Action      | `read`, `update`, `delete`, `export`                   |
+| Environment | Request time, network zone, authentication strength    |
+
+A policy rule such as `allow if action == "read" and (resource.owner_id == token.sub or resource.visibility == "public")` handles millions of records without creating per-record roles. When permissions depend on chains of sharing (such as folders, teams, or reading clubs), applications often layer **Relationship-Based Access Control (ReBAC)** alongside ABAC.
+
+## What belongs in the access token?
+
+[RFC 9068 §2.2.3.1](https://www.rfc-editor.org/rfc/rfc9068.html#section-2.2.3.1) notes that JWT access tokens may include coarse authorization claims such as `roles`, `groups`, or `entitlements`. Keep token claims small and stable:
+
+- **Do** carry `sub`, `scope`, `aud`, and a bounded set of coarse roles or tenant identifiers.
+- **Do not** stuff per-object ACLs or hundreds of group IDs into a JWT—tokens grow past HTTP header limits and become stale the moment an administrator revokes a permission.
+- **Always** enforce authorization at the resource server. Hiding a button in a browser UI is a UX convenience, never an access control.
+
+## Check your understanding
+
+Your library API lets users share individual reading lists with up to 50 friends, and sharing changes frequently. Should the authorization server embed every shared list ID inside Mina’s JWT access token?
+
+<details>
+  <summary>Reveal the answer</summary>
+  No. Embedding per-object sharing lists bloats HTTP `Authorization` headers and
+  goes stale whenever someone revokes access before the token expires. Keep the
+  token compact (`sub`, `scope`, `aud`) and check live list ownership or sharing
+  records at the Library API.
+</details>

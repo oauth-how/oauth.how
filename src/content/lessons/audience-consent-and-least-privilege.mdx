@@ -1,0 +1,54 @@
+---
+title: Audience restrictions, consent, and least privilege
+description: Restrict access tokens to one API with Resource Indicators, apply incremental consent, and handle down-scoped grants.
+track: authorization
+order: 11
+diagram: authz-audience-least-privilege
+references:
+  - label: RFC 8707 · Resource Indicators for OAuth 2.0
+    url: https://www.rfc-editor.org/rfc/rfc8707.html
+  - label: RFC 9700 §2.3 · Access Token Privilege Restriction
+    url: https://www.rfc-editor.org/rfc/rfc9700.html#section-2.3
+  - label: RFC 6749 §5.1 · Successful Response (Granted Scope)
+    url: https://www.rfc-editor.org/rfc/rfc6749.html#section-5.1
+  - label: RFC 9068 §4 · Validating JWT Access Tokens
+    url: https://www.rfc-editor.org/rfc/rfc9068.html#section-4
+---
+
+Least privilege means issuing tokens that carry only the permissions needed, for only the target API needed, for only as long as needed. Three protocol practices work together to enforce it.
+
+## Restrict every access token to one audience
+
+Suppose an organization runs both `https://library-api.example` and `https://billing-api.example` under the same authorization server. If an access token has no audience restriction—or lists both APIs in `aud`—then a compromised or buggy Library API could replay Mina’s bearer token against the Billing API.
+
+[RFC 9700 §2.3](https://www.rfc-editor.org/rfc/rfc9700.html#section-2.3) recommends restricting each access token to its specific target resource server. Using [RFC 8707 (Resource Indicators)](https://www.rfc-editor.org/rfc/rfc8707.html), the client names the exact API it intends to call:
+
+```http
+GET /authorize?response_type=code&client_id=reading-list&scope=books:read&resource=https%3A%2F%2Flibrary-api.example... HTTP/1.1
+Host: login.example
+```
+
+The authorization server binds the issued access token to `aud: "https://library-api.example"`. Every resource server must verify that its own identifier is in `aud` (or in the introspection response) and reject any token intended for a different API, even when the cryptographic signature is valid.
+
+## Incremental authorization and meaningful consent
+
+Asking for every permission on day one (`books:read books:write billing:manage`) increases blast radius and erodes user trust. Instead, practice **incremental authorization**:
+
+1. Request only `books:read` when Mina first connects Reading List.
+2. Request `books:write` later, at the moment Mina explicitly clicks _Save a new book_, so the consent prompt matches her immediate intent.
+3. Keep access token lifetimes short (for example, 5–15 minutes) so leaked tokens expire quickly.
+
+## Respect down-scoped grants
+
+Per [RFC 6749 §5.1](https://www.rfc-editor.org/rfc/rfc6749.html#section-5.1), the user or authorization server may grant **fewer** scopes than the client requested. Whenever the granted `scope` differs from what was requested, the authorization server returns the actual `scope` string in the token response. Clients must inspect the returned `scope` and adapt their UI gracefully rather than assuming every requested permission was approved.
+
+## Check your understanding
+
+A JWT access token has a valid signature from `https://login.example`, is not expired, and contains `aud: "https://library-api.example"`. Reading List accidentally sends it to `https://billing-api.example`. What must the Billing API do?
+
+<details>
+  <summary>Reveal the answer</summary>
+  Reject the request. A valid signature only proves the token came from the
+  trusted authorization server; the Billing API must verify that `aud` includes
+  `https://billing-api.example` before honoring any claims or scopes.
+</details>

@@ -1,0 +1,71 @@
+---
+title: Discovery, JWKS, and UserInfo
+description: Configure providers dynamically with OpenID Discovery, rotate signing keys via JWKS, and fetch profile claims safely from UserInfo.
+track: oidc
+order: 6
+diagram: oidc-discovery-jwks-userinfo
+references:
+  - label: OpenID Connect Discovery 1.0 §4 · Obtaining Provider Configuration
+    url: https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderConfig
+  - label: RFC 7517 §5 · JSON Web Key Set (JWKS)
+    url: https://www.rfc-editor.org/rfc/rfc7517.html#section-5
+  - label: OpenID Connect Core §5.3 · UserInfo Endpoint
+    url: https://openid.net/specs/openid-connect-core-1_0.html#UserInfo
+  - label: OpenID Connect Core §5.3.4 · UserInfo Response Validation
+    url: https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponse
+---
+
+Hardcoding endpoint URLs and copying public keys into configuration files breaks as soon as an OpenID Provider rotates a signing key. OpenID Connect standardizes three runtime endpoints so relying parties stay decoupled and resilient.
+
+## OpenID Provider Discovery
+
+Given a configured issuer identifier such as `https://login.example`, Reading List fetches `https://login.example/.well-known/openid-configuration` over HTTPS:
+
+```json
+{
+  "issuer": "https://login.example",
+  "authorization_endpoint": "https://login.example/authorize",
+  "token_endpoint": "https://login.example/token",
+  "userinfo_endpoint": "https://login.example/userinfo",
+  "jwks_uri": "https://login.example/jwks.json",
+  "response_types_supported": ["code"],
+  "id_token_signing_alg_values_supported": ["RS256"],
+  "code_challenge_methods_supported": ["S256"]
+}
+```
+
+Per [OpenID Connect Discovery 1.0 §4.3](https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderConfigurationValidation), Reading List must verify that the returned `issuer` field **exactly matches** the issuer URL it queried. That check defends against issuer mix-up when a deployment talks to multiple providers.
+
+## Public keys and rotation with JWKS
+
+The `jwks_uri` document publishes the provider’s public signing keys as a JSON Web Key Set ([RFC 7517 §5](https://www.rfc-editor.org/rfc/rfc7517.html#section-5)). Each key carries a key identifier (`kid`), key type (`kty`), usage (`use: "sig"`), and algorithm (`alg`).
+
+When an ID token arrives:
+
+1. Reading List reads the `kid` from the JWT header and looks up that key in its cached JWKS.
+2. If the `kid` is not in the cache (for example, because the provider just rotated to a new signing key), Reading List performs a rate-limited refresh of `jwks_uri` and retries.
+3. During rotation, the provider publishes both the old and new public keys in `/jwks.json` so recently issued ID tokens continue to verify cleanly with zero downtime.
+
+## Fetching fresh claims from UserInfo
+
+ID tokens are designed to stay compact and capture the sign-in event. When Reading List needs up-to-date profile attributes such as `name`, `picture`, or `email_verified`, it sends the OAuth **access token** (never the ID token) to `userinfo_endpoint`:
+
+```http
+GET /userinfo HTTP/1.1
+Host: login.example
+Authorization: Bearer oidc_at_5R9vKm3Lp2Q8
+```
+
+When the JSON response arrives, Reading List must verify that `userinfo.sub` **exactly matches** the `sub` claim in the validated ID token ([OpenID Connect Core §5.3.4](https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponse)). If they differ, Reading List must discard the UserInfo response to prevent token-substitution attacks.
+
+## Check your understanding
+
+During a routine key rotation, Reading List receives an ID token whose `kid` is not in its local JWKS cache. What should Reading List do?
+
+<details>
+  <summary>Reveal the answer</summary>
+  Refresh the provider’s `jwks_uri` (with sensible rate limiting so an attacker
+  cannot trigger excessive fetches with bogus `kid` values) and verify the ID
+  token if the new key is present. If the `kid` still does not exist, reject the
+  token.
+</details>

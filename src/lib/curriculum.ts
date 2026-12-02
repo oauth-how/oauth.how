@@ -23,9 +23,9 @@ export const curriculum = [
     title: "OpenID Connect",
     level: "Intermediate",
     topics: [
-      "Authentication with OIDC",
-      "ID tokens, claims, and nonce",
-      "Discovery, JWKS, and UserInfo",
+      "RP-initiated and back-channel logout",
+      "Pairwise subjects and claim privacy",
+      "Why Authorization Code + PKCE replaces Implicit and Hybrid flows",
     ],
   },
   {
@@ -43,9 +43,9 @@ export const curriculum = [
     title: "Authorization models",
     level: "Intermediate",
     topics: [
-      "Scopes and resource/action permissions",
-      "RBAC and ABAC",
-      "Audience restrictions, consent, and least privilege",
+      "Relationship-based access control (ReBAC)",
+      "Rich Authorization Requests (RFC 9396)",
+      "Step-up authentication and incremental consent",
     ],
   },
   {
@@ -84,6 +84,11 @@ export const lessonDiagrams = [
   "actors-and-boundaries",
   "token-consumers",
   "token-formats",
+  "oidc-id-token-validation",
+  "oidc-discovery-jwks-userinfo",
+  "authz-scopes-vs-permissions",
+  "authz-rbac-vs-abac",
+  "authz-audience-least-privilege",
 ] as const;
 
 export type LessonDiagramId = (typeof lessonDiagrams)[number];

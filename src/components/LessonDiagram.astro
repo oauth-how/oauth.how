@@ -44,6 +44,48 @@ const meta: Record<
     caption:
       "Self-contained tokens (JWT, PASETO) support local cryptographic checks but need extra state for early revocation; opaque handles require a lookup or introspection call.",
   },
+  "oidc-id-token-validation": {
+    heading: "ID token anatomy and client validation",
+    tag: "OIDC Core §3.1.3.7",
+    title: "ID token claims and mandatory client verification checks",
+    desc: "An ID token is a signed JWT carrying header fields alg and kid plus claims iss, sub, aud, exp, and nonce. Before creating a local session, the client verifies the signature with the provider's JWKS key and validates iss, aud, exp, and nonce.",
+    caption:
+      "An ID token is proof of an authentication event for one specific relying party—always verify the signature, issuer, audience, expiry, and nonce before starting a local session.",
+  },
+  "oidc-discovery-jwks-userinfo": {
+    heading: "Metadata, signing keys, and profile claims",
+    tag: "OIDC endpoints",
+    title: "How a relying party uses Discovery, JWKS, and UserInfo",
+    desc: "The relying party reads /.well-known/openid-configuration to discover endpoints, fetches public signing keys from /jwks.json by kid to verify ID tokens, and optionally calls /userinfo with a Bearer access token while checking that userinfo.sub matches id_token.sub.",
+    caption:
+      "Discovery removes hardcoded URLs, JWKS enables zero-downtime key rotation, and UserInfo serves fresh profile claims gated by an OAuth access token.",
+  },
+  "authz-scopes-vs-permissions": {
+    heading: "Effective access is an intersection",
+    tag: "Scopes vs policy",
+    title:
+      "How the API combines user rights, OAuth scopes, and resource policy",
+    desc: "The resource server evaluates three inputs together: the user's own rights, the access token's delegated scopes, and the target resource policy. Reading Mina's own list with books:read succeeds (200 OK), editing without books:write fails (403 insufficient_scope), and reading another user's private list fails (403 Forbidden).",
+    caption:
+      "OAuth scopes limit what a client may do on the user’s behalf; they never grant permissions the user does not already hold on the target resource.",
+  },
+  "authz-rbac-vs-abac": {
+    heading: "Role-based vs attribute-based decisions",
+    tag: "Policy models",
+    title: "Comparison of RBAC and ABAC authorization models",
+    desc: "RBAC maps subjects to roles and roles to fixed permission sets, making it simple to audit. ABAC evaluates subject, resource, action, and context attributes against policy rules for fine-grained, dynamic access control.",
+    caption:
+      "Most production APIs combine coarse roles or scopes in tokens with server-side attribute and ownership checks on the requested resource.",
+  },
+  "authz-audience-least-privilege": {
+    heading: "Audience restriction prevents token replay across APIs",
+    tag: "RFC 8707 · RFC 9700",
+    title:
+      "Audience-restricted access token accepted by Library API and rejected by Billing API",
+    desc: "Reading List holds an access token scoped to books:read with audience https://library-api.example. The Library API accepts it (200 OK), while the Billing API rejects it because aud does not match https://billing-api.example.",
+    caption:
+      "Bind every access token to a single intended resource server (aud) and minimal scopes so a compromised or unintended API cannot replay the token elsewhere.",
+  },
 };
 
 const info = meta[id];
@@ -686,6 +728,669 @@ const descId = `diagram-${id}-desc`;
         </text>
         <text class="dg-mono" x="502" y="212">
           Reflects live revocation
+        </text>
+      </svg>
+    )}
+
+    {id === "oidc-id-token-validation" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 264"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+        <defs>
+          <marker
+            id="idv-arrow-req"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-req" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+        </defs>
+
+        <rect
+          class="dg-box-req"
+          x="16"
+          y="18"
+          width="290"
+          height="228"
+          rx="6"
+        />
+        <text class="dg-kicker-req" x="32" y="42">
+          ID TOKEN (SIGNED JWT)
+        </text>
+
+        <rect
+          class="dg-pill-req"
+          x="30"
+          y="54"
+          width="262"
+          height="26"
+          rx="4"
+        />
+        <text class="dg-mono-req" x="40" y="71">
+          alg: RS256 · kid: op-2026-rs256-1
+        </text>
+
+        <rect class="dg-pill" x="30" y="88" width="262" height="114" rx="4" />
+        <text class="dg-mono" x="40" y="108">
+          iss: "https://login.example"
+        </text>
+        <text class="dg-mono" x="40" y="127">
+          sub: "usr_mina_92"
+        </text>
+        <text class="dg-mono" x="40" y="146">
+          aud: "reading-list"
+        </text>
+        <text class="dg-mono" x="40" y="165">
+          exp: 1745411400 · iat: 1745409600
+        </text>
+        <text class="dg-mono-req" x="40" y="184">
+          nonce: "nC5vH8jM3wQ7yP2rX9tL4b"
+        </text>
+
+        <rect
+          class="dg-pill-res"
+          x="30"
+          y="210"
+          width="262"
+          height="24"
+          rx="4"
+        />
+        <text class="dg-mono-res" x="161" y="226" text-anchor="middle">
+          signature: RS256 over header.payload
+        </text>
+
+        <path
+          class="dg-line-req"
+          d="M306 132H344"
+          marker-end="url(#idv-arrow-req)"
+        />
+
+        <rect
+          class="dg-box-res"
+          x="348"
+          y="18"
+          width="356"
+          height="228"
+          rx="6"
+        />
+        <text class="dg-kicker-res" x="364" y="42">
+          CLIENT VALIDATION CHECKLIST
+        </text>
+
+        <text class="dg-mono-req" x="364" y="72">
+          01
+        </text>
+        <text class="dg-title" x="390" y="72">
+          Signature
+        </text>
+        <text class="dg-sub" x="476" y="72">
+          Verify with OP key matching kid
+        </text>
+
+        <line class="dg-divider" x1="364" y1="86" x2="688" y2="86" />
+        <text class="dg-mono-req" x="364" y="108">
+          02
+        </text>
+        <text class="dg-title" x="390" y="108">
+          Issuer
+        </text>
+        <text class="dg-sub" x="476" y="108">
+          iss matches configured provider
+        </text>
+
+        <line class="dg-divider" x1="364" y1="122" x2="688" y2="122" />
+        <text class="dg-mono-req" x="364" y="144">
+          03
+        </text>
+        <text class="dg-title" x="390" y="144">
+          Audience
+        </text>
+        <text class="dg-sub" x="476" y="144">
+          aud contains client_id (azp if many)
+        </text>
+
+        <line class="dg-divider" x1="364" y1="158" x2="688" y2="158" />
+        <text class="dg-mono-req" x="364" y="180">
+          04
+        </text>
+        <text class="dg-title" x="390" y="180">
+          Expiry
+        </text>
+        <text class="dg-sub" x="476" y="180">
+          Current time is before exp
+        </text>
+
+        <line class="dg-divider" x1="364" y1="194" x2="688" y2="194" />
+        <text class="dg-mono-res" x="364" y="216">
+          05
+        </text>
+        <text class="dg-title" x="390" y="216">
+          Nonce
+        </text>
+        <text class="dg-sub" x="476" y="216">
+          Matches browser transaction cookie
+        </text>
+      </svg>
+    )}
+
+    {id === "oidc-discovery-jwks-userinfo" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 264"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+        <defs>
+          <marker
+            id="dju-arrow-req"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-req" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+          <marker
+            id="dju-arrow-res"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-res" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+          <marker
+            id="dju-arrow-muted"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-muted" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+        </defs>
+
+        <rect class="dg-box" x="16" y="76" width="168" height="112" rx="6" />
+        <text class="dg-kicker-req" x="100" y="104" text-anchor="middle">
+          RELYING PARTY
+        </text>
+        <text class="dg-title" x="100" y="130" text-anchor="middle">
+          Reading List
+        </text>
+        <text class="dg-sub" x="100" y="152" text-anchor="middle">
+          Backend client
+        </text>
+        <text class="dg-mono" x="100" y="172" text-anchor="middle">
+          caches metadata
+        </text>
+
+        <path
+          class="dg-line-req"
+          d="M184 104H218V51H268"
+          marker-end="url(#dju-arrow-req)"
+        />
+        <text class="dg-label" x="234" y="42" text-anchor="middle">
+          1. GET
+        </text>
+
+        <path
+          class="dg-line-res"
+          d="M184 132H268"
+          marker-end="url(#dju-arrow-res)"
+        />
+        <text class="dg-label" x="234" y="123" text-anchor="middle">
+          2. GET
+        </text>
+
+        <path
+          class="dg-line-muted"
+          d="M184 160H218V213H268"
+          marker-end="url(#dju-arrow-muted)"
+        />
+        <text class="dg-label" x="234" y="232" text-anchor="middle">
+          3. Bearer
+        </text>
+
+        <rect
+          class="dg-box-req"
+          x="272"
+          y="18"
+          width="432"
+          height="66"
+          rx="6"
+        />
+        <text class="dg-mono-req" x="288" y="42">
+          GET /.well-known/openid-configuration
+        </text>
+        <text class="dg-sub" x="288" y="64">
+          Publishes issuer, authorize, token, jwks_uri &amp; userinfo_endpoint
+        </text>
+
+        <rect
+          class="dg-box-res"
+          x="272"
+          y="99"
+          width="432"
+          height="66"
+          rx="6"
+        />
+        <text class="dg-mono-res" x="288" y="123">
+          GET /jwks.json (from jwks_uri)
+        </text>
+        <text class="dg-sub" x="288" y="145">
+          Public keys by kid · verifies ID tokens &amp; supports key rotation
+        </text>
+
+        <rect class="dg-box" x="272" y="180" width="432" height="66" rx="6" />
+        <text class="dg-mono" x="288" y="204">
+          GET /userinfo (Authorization: Bearer &lt;access_token&gt;)
+        </text>
+        <text class="dg-sub" x="288" y="226">
+          Returns fresh profile claims · verify userinfo.sub === id_token.sub
+        </text>
+      </svg>
+    )}
+
+    {id === "authz-scopes-vs-permissions" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 258"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+        <defs>
+          <marker
+            id="sp-arrow-req"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-req" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+          <marker
+            id="sp-arrow-res"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-res" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+          <marker
+            id="sp-arrow-muted"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-muted" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+        </defs>
+
+        <rect class="dg-box" x="16" y="20" width="212" height="60" rx="6" />
+        <text class="dg-kicker" x="30" y="42">
+          1 · USER RIGHTS
+        </text>
+        <text class="dg-sub" x="30" y="64">
+          Mina owns List #42 (read + edit)
+        </text>
+
+        <rect class="dg-box-req" x="16" y="99" width="212" height="60" rx="6" />
+        <text class="dg-kicker-req" x="30" y="121">
+          2 · TOKEN SCOPE
+        </text>
+        <text class="dg-mono-req" x="30" y="143">
+          scope: "books:read"
+        </text>
+
+        <rect class="dg-box" x="16" y="178" width="212" height="60" rx="6" />
+        <text class="dg-kicker" x="30" y="200">
+          3 · RESOURCE POLICY
+        </text>
+        <text class="dg-sub" x="30" y="222">
+          List #42 = Mina · List #99 = Sam
+        </text>
+
+        <path class="dg-line-muted" d="M228 50H252V112H272" />
+        <path
+          class="dg-line-req"
+          d="M228 129H272"
+          marker-end="url(#sp-arrow-req)"
+        />
+        <path class="dg-line-muted" d="M228 208H252V146H272" />
+
+        <rect
+          class="dg-box-res"
+          x="276"
+          y="72"
+          width="166"
+          height="114"
+          rx="6"
+        />
+        <text class="dg-kicker-res" x="359" y="100" text-anchor="middle">
+          LIBRARY API
+        </text>
+        <text class="dg-title" x="359" y="126" text-anchor="middle">
+          Policy check
+        </text>
+        <text class="dg-mono" x="359" y="149" text-anchor="middle">
+          User ∩ Scope
+        </text>
+        <text class="dg-mono" x="359" y="167" text-anchor="middle">
+          ∩ Resource
+        </text>
+
+        <path
+          class="dg-line-req"
+          d="M442 104H462V50H484"
+          marker-end="url(#sp-arrow-req)"
+        />
+        <path
+          class="dg-line-res"
+          d="M442 129H484"
+          marker-end="url(#sp-arrow-res)"
+        />
+        <path
+          class="dg-line-muted"
+          d="M442 154H462V208H484"
+          marker-end="url(#sp-arrow-muted)"
+        />
+
+        <rect
+          class="dg-pill-req"
+          x="488"
+          y="20"
+          width="216"
+          height="60"
+          rx="6"
+        />
+        <text class="dg-mono-req" x="502" y="43">
+          GET /lists/42 → 200 OK
+        </text>
+        <text class="dg-sub" x="502" y="64">
+          Owner + books:read granted
+        </text>
+
+        <rect
+          class="dg-pill-res"
+          x="488"
+          y="99"
+          width="216"
+          height="60"
+          rx="6"
+        />
+        <text class="dg-mono-res" x="502" y="122">
+          PATCH /lists/42 → 403
+        </text>
+        <text class="dg-sub" x="502" y="143">
+          insufficient_scope (no write)
+        </text>
+
+        <rect class="dg-pill" x="488" y="178" width="216" height="60" rx="6" />
+        <text class="dg-mono" x="502" y="201">
+          GET /lists/99 → 403
+        </text>
+        <text class="dg-sub" x="502" y="222">
+          Forbidden (belongs to Sam)
+        </text>
+      </svg>
+    )}
+
+    {id === "authz-rbac-vs-abac" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 248"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+
+        <rect
+          class="dg-box-req"
+          x="16"
+          y="18"
+          width="332"
+          height="212"
+          rx="6"
+        />
+        <text class="dg-kicker-req" x="34" y="43">
+          RBAC · ROLE-BASED ACCESS CONTROL
+        </text>
+        <rect class="dg-pill" x="34" y="58" width="76" height="32" rx="4" />
+        <text class="dg-title" x="72" y="79" text-anchor="middle">
+          Mina
+        </text>
+        <text class="dg-mono-req" x="122" y="79" text-anchor="middle">
+          →
+        </text>
+        <rect
+          class="dg-pill-req"
+          x="134"
+          y="58"
+          width="90"
+          height="32"
+          rx="4"
+        />
+        <text class="dg-mono-req" x="179" y="79" text-anchor="middle">
+          librarian
+        </text>
+        <text class="dg-mono-req" x="236" y="79" text-anchor="middle">
+          →
+        </text>
+        <rect class="dg-pill" x="248" y="58" width="84" height="32" rx="4" />
+        <text class="dg-mono" x="290" y="79" text-anchor="middle">
+          perms
+        </text>
+        <line class="dg-divider" x1="34" y1="108" x2="330" y2="108" />
+        <text class="dg-title" x="34" y="132">
+          Permissions attach to roles
+        </text>
+        <text class="dg-sub" x="34" y="155">
+          Easy to audit and map to org job titles
+        </text>
+        <text class="dg-sub" x="34" y="176">
+          Struggles with per-record ownership rules
+        </text>
+        <text class="dg-mono-req" x="34" y="206">
+          Example: role == "librarian" → catalog:edit
+        </text>
+
+        <rect
+          class="dg-box-res"
+          x="372"
+          y="18"
+          width="332"
+          height="212"
+          rx="6"
+        />
+        <text class="dg-kicker-res" x="390" y="43">
+          ABAC · ATTRIBUTE-BASED ACCESS CONTROL
+        </text>
+        <rect
+          class="dg-pill-res"
+          x="390"
+          y="58"
+          width="88"
+          height="32"
+          rx="4"
+        />
+        <text class="dg-mono-res" x="434" y="79" text-anchor="middle">
+          subject
+        </text>
+        <rect
+          class="dg-pill-res"
+          x="488"
+          y="58"
+          width="96"
+          height="32"
+          rx="4"
+        />
+        <text class="dg-mono-res" x="536" y="79" text-anchor="middle">
+          resource
+        </text>
+        <rect
+          class="dg-pill-res"
+          x="594"
+          y="58"
+          width="92"
+          height="32"
+          rx="4"
+        />
+        <text class="dg-mono-res" x="640" y="79" text-anchor="middle">
+          context
+        </text>
+        <line class="dg-divider" x1="390" y1="108" x2="686" y2="108" />
+        <text class="dg-title" x="390" y="132">
+          Policy evaluates live attributes
+        </text>
+        <text class="dg-sub" x="390" y="155">
+          Checks owner, tenant, visibility, or time
+        </text>
+        <text class="dg-sub" x="390" y="176">
+          Avoids role explosion across records
+        </text>
+        <text class="dg-mono-res" x="390" y="206">
+          Example: resource.owner == token.sub
+        </text>
+      </svg>
+    )}
+
+    {id === "authz-audience-least-privilege" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 248"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+        <defs>
+          <marker
+            id="al-arrow-req"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-req" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+          <marker
+            id="al-arrow-res"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-res" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+        </defs>
+
+        <rect class="dg-box" x="16" y="48" width="246" height="152" rx="6" />
+        <text class="dg-kicker-req" x="32" y="74">
+          ACCESS TOKEN (RFC 8707)
+        </text>
+        <text class="dg-title" x="32" y="98">
+          Held by Reading List
+        </text>
+        <rect
+          class="dg-pill-req"
+          x="30"
+          y="112"
+          width="218"
+          height="28"
+          rx="4"
+        />
+        <text class="dg-mono-req" x="40" y="130">
+          aud: library-api.example
+        </text>
+        <rect class="dg-pill" x="30" y="148" width="218" height="28" rx="4" />
+        <text class="dg-mono" x="40" y="166">
+          scope: books:read · exp: 10m
+        </text>
+
+        <path
+          class="dg-line-req"
+          d="M262 96H304V68H372"
+          marker-end="url(#al-arrow-req)"
+        />
+        <text class="dg-label" x="334" y="58" text-anchor="middle">
+          intended API
+        </text>
+
+        <path
+          class="dg-line-res dg-dashed"
+          d="M262 152H304V180H372"
+          marker-end="url(#al-arrow-res)"
+        />
+        <text class="dg-label" x="334" y="198" text-anchor="middle">
+          replayed
+        </text>
+
+        <rect
+          class="dg-box-req"
+          x="376"
+          y="24"
+          width="328"
+          height="88"
+          rx="6"
+        />
+        <text class="dg-kicker-req" x="392" y="48">
+          LIBRARY API · library-api.example
+        </text>
+        <text class="dg-title" x="392" y="72">
+          aud matches → 200 OK
+        </text>
+        <text class="dg-sub" x="392" y="94">
+          Grants read-only access to Mina’s saved books
+        </text>
+
+        <rect
+          class="dg-box-res"
+          x="376"
+          y="136"
+          width="328"
+          height="88"
+          rx="6"
+        />
+        <text class="dg-kicker-res" x="392" y="160">
+          BILLING API · billing-api.example
+        </text>
+        <text class="dg-title" x="392" y="184">
+          aud mismatch → 401 / 403 Rejected
+        </text>
+        <text class="dg-sub" x="392" y="206">
+          Blocks cross-API replay even with a valid signature
         </text>
       </svg>
     )}

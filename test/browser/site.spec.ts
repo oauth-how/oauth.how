@@ -4,8 +4,14 @@ const lessonSlugs = [
   "authentication-vs-authorization",
   "oauth-actors-and-trust-boundaries",
   "authorization-code-pkce",
+  "authentication-with-oidc",
+  "id-tokens-claims-and-nonce",
+  "discovery-jwks-and-userinfo",
   "access-id-and-refresh-tokens",
   "jwt-paseto-and-opaque-tokens",
+  "scopes-and-permissions",
+  "rbac-and-abac",
+  "audience-consent-and-least-privilege",
 ];
 
 test("follows the system theme and preserves manual choices across pages", async ({
@@ -74,11 +80,11 @@ test("follows the system theme and preserves manual choices across pages", async
     .getByRole("navigation", { name: "Main navigation" })
     .getByRole("link", { name: "Playground" })
     .click();
-  await expect(page.locator(".simulation")).toHaveCSS(
+  await expect(page.locator("#pkce .simulation")).toHaveCSS(
     "border-top-color",
     "rgb(16, 23, 42)",
   );
-  await expect(page.locator(".simulation .diagram-pane")).toHaveCSS(
+  await expect(page.locator("#pkce .simulation .diagram-pane")).toHaveCSS(
     "background-color",
     "rgb(248, 250, 252)",
   );
@@ -163,12 +169,13 @@ test("keeps the homepage and dark-mode playground inside a mobile viewport", asy
   );
 
   await page.getByRole("link", { name: "Try the playground" }).click();
+  const pkce = page.locator("#pkce");
   await expect(
-    page.getByRole("button", { name: "Play", exact: true }),
+    pkce.getByRole("button", { name: "Play", exact: true }),
   ).toBeInViewport();
-  const select = page.getByLabel("Jump to step");
+  const select = pkce.getByLabel("Jump to step");
   await select.selectOption("7");
-  await expect(page.locator(".http-message code")).toContainText(
+  await expect(pkce.locator(".http-message code")).toContainText(
     "code_verifier=",
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(

@@ -1,0 +1,59 @@
+---
+title: ID tokens, claims, and nonce
+description: Read standard ID token claims, verify them against OpenID Connect Core §3.1.3.7, and prevent replay with nonce.
+track: oidc
+order: 5
+diagram: oidc-id-token-validation
+references:
+  - label: OpenID Connect Core §2 · ID Token
+    url: https://openid.net/specs/openid-connect-core-1_0.html#IDToken
+  - label: OpenID Connect Core §3.1.3.7 · ID Token Validation
+    url: https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
+  - label: OpenID Connect Core §5.1 · Standard Claims
+    url: https://openid.net/specs/openid-connect-core-1_0.html#StandardClaims
+  - label: OpenID Connect Core §8 · Subject Identifier Types
+    url: https://openid.net/specs/openid-connect-core-1_0.html#SubjectIDs
+---
+
+An **ID token** is always a JSON Web Token (JWT) issued by an OpenID Provider for a specific relying party. Decoding its payload is easy because Base64url is not encryption; trusting its claims requires strict verification.
+
+## Required and common ID token claims
+
+| Claim       | Example                  | Meaning                                                                  |
+| ----------- | ------------------------ | ------------------------------------------------------------------------ |
+| `iss`       | `https://login.example`  | Exact issuer identifier of the OpenID Provider                           |
+| `sub`       | `usr_mina_92`            | Stable, locally unique subject identifier for Mina within `iss`          |
+| `aud`       | `reading-list`           | Intended audience—must contain Reading List’s `client_id`                |
+| `exp`       | `1745411400`             | Expiration time as Unix epoch seconds; reject tokens once expired        |
+| `iat`       | `1745409600`             | Time at which the ID token was issued                                    |
+| `nonce`     | `nC5vH8jM3wQ7yP2rX9tL4b` | Single-use value echoed from the authorization request to prevent replay |
+| `auth_time` | `1745409595`             | When Mina actually authenticated (required when `max_age` was requested) |
+| `azp`       | `reading-list`           | Authorized party—required when `aud` contains multiple audiences         |
+
+Use the pair `(iss, sub)`—never an email address—as the primary account key in your application. Email addresses can change or be reassigned; `sub` is guaranteed by the provider to stay stable for that account. Providers that protect cross-app privacy issue **pairwise** `sub` values so two different relying parties cannot correlate Mina by comparing their `sub` strings.
+
+## What the relying party must check
+
+Before accepting an ID token and creating a local session, Reading List follows [OpenID Connect Core §3.1.3.7](https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation):
+
+1. **Signature and algorithm.** Verify the JWS signature using the provider’s public key (matched by `kid` from JWKS) and reject unexpected algorithms such as `none` or a symmetric `HS256` token when expecting `RS256`.
+2. **Issuer (`iss`).** Confirm `iss` exactly matches the configured OpenID Provider identifier.
+3. **Audience (`aud` and `azp`).** Confirm `aud` contains Reading List’s `client_id`. If `aud` is an array with multiple entries, `azp` must be present and must equal Reading List’s `client_id`.
+4. **Expiration (`exp`).** Confirm the current time is before `exp` (allowing a small, bounded clock-skew window if configured).
+5. **Nonce (`nonce`).** If `nonce` was sent in the authorization request, confirm the ID token’s `nonce` matches the value stored with the initiating browser transaction, then invalidate that stored nonce.
+
+## Why `nonce` still matters alongside PKCE
+
+PKCE binds the authorization code to the client backend’s token redemption. A `nonce` binds the resulting **ID token** directly to the specific browser session that started the sign-in, preventing replay of a previously issued ID token and detecting mix-up or token-injection bugs.
+
+## Check your understanding
+
+Reading List receives an ID token with a valid signature from `https://login.example`, an unexpired `exp`, and `aud: "other-app"`. Should Reading List sign the user in?
+
+<details>
+  <summary>Reveal the answer</summary>
+  No. The `aud` claim does not contain Reading List’s `client_id`
+  (`reading-list`). Accepting an ID token intended for another relying party
+  allows an attacker who obtained a token from `other-app` to impersonate the
+  user in Reading List.
+</details>
