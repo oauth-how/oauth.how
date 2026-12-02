@@ -405,6 +405,173 @@
   font-size: 0.94rem;
 }
 
+/* Lesson concept diagrams */
+.lesson-diagram {
+  max-width: 55rem;
+  margin-bottom: var(--space-8);
+  border: 1.5px solid light-dark(var(--brand-navy), #364761);
+  border-radius: var(--panel-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: clip;
+}
+.lesson-diagram-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  min-height: 2.95rem;
+  padding: 0.5rem 1rem;
+  background: var(--subtle);
+  border-bottom: 1px solid var(--border);
+}
+.lesson-diagram-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.93rem;
+}
+.lesson-diagram-name svg {
+  color: var(--accent);
+}
+.lesson-diagram-tag {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 560;
+}
+.lesson-diagram-canvas {
+  padding: 0.9rem 1rem;
+  background: var(--diagram);
+  overflow-x: auto;
+}
+.diagram-svg {
+  display: block;
+  width: 100%;
+  min-width: 34rem;
+  height: auto;
+}
+.diagram-svg .dg-box {
+  fill: var(--diagram-strip);
+  stroke: var(--diagram-line);
+  stroke-width: 1.25;
+}
+.diagram-svg .dg-box-req {
+  fill: var(--diagram-strip);
+  stroke: var(--diagram-request);
+  stroke-width: 1.5;
+}
+.diagram-svg .dg-box-res {
+  fill: var(--diagram-strip);
+  stroke: var(--diagram-response);
+  stroke-width: 1.5;
+}
+.diagram-svg .dg-zone {
+  fill: color-mix(in srgb, var(--diagram-strip) 55%, var(--diagram));
+  stroke: var(--diagram-border);
+  stroke-width: 1.25;
+}
+.diagram-svg .dg-zone-dashed {
+  fill: color-mix(in srgb, var(--diagram-request) 5%, var(--diagram));
+  stroke: var(--diagram-request);
+  stroke-width: 1.25;
+  stroke-dasharray: 5 4;
+}
+.diagram-svg .dg-pill {
+  fill: var(--diagram);
+  stroke: var(--diagram-border);
+  stroke-width: 1;
+}
+.diagram-svg .dg-pill-req {
+  fill: color-mix(in srgb, var(--diagram-request) 12%, var(--diagram-strip));
+  stroke: var(--diagram-request);
+  stroke-width: 1;
+}
+.diagram-svg .dg-pill-res {
+  fill: color-mix(in srgb, var(--diagram-response) 13%, var(--diagram-strip));
+  stroke: var(--diagram-response);
+  stroke-width: 1;
+}
+.diagram-svg .dg-divider {
+  stroke: var(--diagram-border);
+  stroke-width: 1;
+}
+.diagram-svg .dg-line-req {
+  fill: none;
+  stroke: var(--diagram-request);
+  stroke-width: 1.75;
+}
+.diagram-svg .dg-line-res {
+  fill: none;
+  stroke: var(--diagram-response);
+  stroke-width: 1.75;
+}
+.diagram-svg .dg-line-muted {
+  fill: none;
+  stroke: var(--diagram-line);
+  stroke-width: 1.5;
+}
+.diagram-svg .dg-dashed {
+  stroke-dasharray: 5 3.5;
+}
+.diagram-svg .dg-fill-req {
+  fill: var(--diagram-request);
+}
+.diagram-svg .dg-fill-res {
+  fill: var(--diagram-response);
+}
+.diagram-svg .dg-fill-muted {
+  fill: var(--diagram-line);
+}
+.diagram-svg .dg-title {
+  fill: var(--diagram-ink);
+  font: 660 13.5px var(--sans);
+}
+.diagram-svg .dg-sub {
+  fill: var(--diagram-muted);
+  font: 480 11.5px var(--sans);
+}
+.diagram-svg .dg-label {
+  fill: var(--diagram-muted);
+  font: 560 10.8px var(--sans);
+}
+.diagram-svg .dg-kicker,
+.diagram-svg .dg-kicker-req,
+.diagram-svg .dg-kicker-res {
+  font: 700 10.5px var(--mono);
+  letter-spacing: 0.05em;
+}
+.diagram-svg .dg-kicker {
+  fill: var(--diagram-muted);
+}
+.diagram-svg .dg-kicker-req {
+  fill: var(--diagram-request);
+}
+.diagram-svg .dg-kicker-res {
+  fill: var(--diagram-response);
+}
+.diagram-svg .dg-mono,
+.diagram-svg .dg-mono-req,
+.diagram-svg .dg-mono-res {
+  font: 560 11px var(--mono);
+}
+.diagram-svg .dg-mono {
+  fill: var(--diagram-muted);
+}
+.diagram-svg .dg-mono-req {
+  fill: var(--diagram-request);
+}
+.diagram-svg .dg-mono-res {
+  fill: var(--diagram-response);
+}
+.lesson-diagram figcaption {
+  padding: 0.7rem 1rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
 @media (max-width: 56rem) {
   .paths-layout {
     column-gap: 1.35rem;

@@ -366,6 +366,7 @@ pre code {
   padding: 1rem;
   background: var(--diagram);
   color: var(--diagram-ink);
+  border: 1px solid var(--diagram-border);
   border-radius: var(--radius);
   font-size: 0.875rem;
 }

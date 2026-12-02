@@ -41,16 +41,26 @@
   --success: light-dark(#11634f, #83dccc);
   --danger: light-dark(#a12639, #ffb3be);
 
-  --diagram: var(--brand-navy);
-  --diagram-strip: #17223a;
-  --diagram-code: #0b1222;
-  --diagram-border: #364761;
-  --diagram-line: #536984;
-  --diagram-ink: #eef4fc;
-  --diagram-muted: #b7c8da;
-  --diagram-request: var(--brand-cyan);
-  --diagram-response: var(--brand-amber);
-  --diagram-internal: #d8e5f4;
+  --diagram: light-dark(#f8fafc, var(--brand-navy));
+  --diagram-strip: light-dark(#ffffff, #17223a);
+  --diagram-code: light-dark(#f8fafc, #0b1222);
+  --diagram-border: light-dark(#d6dfe8, #364761);
+  --diagram-line: light-dark(#9fb0c3, #536984);
+  --diagram-ink: light-dark(var(--brand-navy), #eef4fc);
+  --diagram-muted: light-dark(#48566a, #b7c8da);
+  --diagram-request: light-dark(
+    var(--oauth-color-cyan-light-surface),
+    var(--brand-cyan)
+  );
+  --diagram-response: light-dark(#c47600, var(--brand-amber));
+  --diagram-internal: light-dark(#334155, #d8e5f4);
+  --diagram-actor-active: light-dark(#e9f8fb, #193145);
+  --diagram-actor-active-border: light-dark(
+    var(--oauth-color-cyan-light-surface),
+    #71a9ba
+  );
+  --diagram-actor-active-ink: light-dark(#006779, #eef4fc);
+  --diagram-traffic-mix: light-dark(#64748b, #8196ad);
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;

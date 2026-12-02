@@ -40,9 +40,9 @@ header. The browser saves that choice locally.
 
 The approved logos and palette come from `artwork/`. Use semantic UI
 colors from `src/styles/design.css` for surfaces, copy, focus, and controls.
-The navy sequence canvas uses the original cyan and amber for selected
-requests and responses. Step labels and line patterns communicate
-meaning alongside color. Inter and JetBrains Mono are served with the
+The sequence canvas adapts to light and dark themes using the brand cyan
+and amber accents for selected requests and responses. Step labels and
+line patterns communicate meaning alongside color. Inter and JetBrains Mono are served with the
 static build. Use Lucide Astro components in static layouts and Lucide
 Solid components inside islands.
 

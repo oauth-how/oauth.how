@@ -78,3 +78,12 @@ export const curriculum = [
 }[];
 
 export const tracks = curriculum.map(({ id }) => id);
+
+export const lessonDiagrams = [
+  "authn-vs-authz",
+  "actors-and-boundaries",
+  "token-consumers",
+  "token-formats",
+] as const;
+
+export type LessonDiagramId = (typeof lessonDiagrams)[number];

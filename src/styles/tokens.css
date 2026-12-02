@@ -9,9 +9,10 @@
   margin: 0.65rem 0 1rem;
 }
 .token-inspector {
-  border: 1px solid var(--border-strong);
+  border: 1.5px solid light-dark(var(--brand-navy), #364761);
   border-radius: var(--panel-radius);
   background: var(--surface);
+  box-shadow: var(--shadow);
   overflow: clip;
 }
 .token-controls {
@@ -103,7 +104,7 @@
   padding: 0.52rem 0.75rem;
   border-bottom: 1px solid var(--diagram-border);
   color: var(--diagram-ink);
-  background: var(--diagram-strip);
+  background: light-dark(var(--subtle), var(--diagram-strip));
   font-size: 0.88rem;
   letter-spacing: 0;
 }

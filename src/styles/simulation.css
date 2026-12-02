@@ -7,9 +7,10 @@
   max-width: var(--measure);
 }
 .simulation {
-  border: 1px solid var(--border-strong);
+  border: 1.5px solid light-dark(var(--brand-navy), #364761);
   border-radius: var(--panel-radius);
   background: var(--surface);
+  box-shadow: var(--shadow);
   overflow: clip;
 }
 .simulation-top {
@@ -344,6 +345,7 @@
 .http-message {
   min-width: 0;
   color: var(--diagram-ink);
+  border: 1px solid var(--diagram-border);
   border-radius: var(--radius);
   background: var(--diagram-code);
 }
@@ -354,7 +356,7 @@
   min-height: 2.1rem;
   padding: 0.25rem 0.75rem;
   border-bottom: 1px solid var(--diagram-border);
-  background: var(--diagram-strip);
+  background: light-dark(var(--subtle), var(--diagram-strip));
   font-size: 0.83rem;
   font-weight: 650;
   border-radius: var(--radius) var(--radius) 0 0;
@@ -402,34 +404,12 @@
   padding: 0.7rem;
   background: var(--diagram);
   color: var(--diagram-ink);
+  border: 1px solid var(--diagram-border);
   border-radius: var(--radius);
 }
 
 .simulation-compact {
-  --diagram: light-dark(#f8fafc, var(--brand-navy));
-  --diagram-strip: light-dark(#ffffff, #17223a);
-  --diagram-code: light-dark(#ffffff, #0b1222);
-  --diagram-border: light-dark(#d6dfe8, #364761);
-  --diagram-line: light-dark(#9fb0c3, #536984);
-  --diagram-ink: light-dark(var(--brand-navy), #eef4fc);
-  --diagram-muted: light-dark(#48566a, #b7c8da);
-  --diagram-request: light-dark(
-    var(--oauth-color-cyan-light-surface),
-    var(--brand-cyan)
-  );
-  --diagram-response: light-dark(#c47600, var(--brand-amber));
-  --diagram-internal: light-dark(#334155, #d8e5f4);
-  --diagram-actor-active: light-dark(#e9f8fb, #193145);
-  --diagram-actor-active-border: light-dark(
-    var(--oauth-color-cyan-light-surface),
-    #71a9ba
-  );
-  --diagram-actor-active-ink: light-dark(#006779, #eef4fc);
-  --diagram-traffic-mix: light-dark(#64748b, #8196ad);
-  background: var(--surface);
   color: var(--ink);
-  box-shadow: var(--shadow);
-  border: 1.5px solid light-dark(var(--brand-navy), #364761);
 }
 .simulation-compact .simulation-top {
   background: var(--subtle);
@@ -448,12 +428,12 @@
   padding: 0.65rem 0.85rem 0.85rem;
   block-size: 12.1rem;
   gap: 0.55rem;
-  background: var(--diagram-code);
+  background: light-dark(#ffffff, #0b1222);
   border-top: 1px solid var(--diagram-border);
 }
 .simulation-compact .simulation-controls {
   padding: 0.5rem 0.85rem;
-  background: var(--diagram-code);
+  background: light-dark(#ffffff, #0b1222);
   border-bottom-color: var(--diagram-border);
 }
 .simulation-compact .event-summary {

@@ -2,6 +2,7 @@
 import { ChevronRight } from "@lucide/astro";
 import { getCollection, render } from "astro:content";
 import FlowSimulation from "../../components/FlowSimulation.astro";
+import LessonDiagram from "../../components/LessonDiagram.astro";
 import { flows } from "../../simulation/flows";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { curriculum } from "../../lib/curriculum";
@@ -34,6 +35,7 @@ const track = curriculum.find(({ id }) => id === lesson.data.track);
         <h1>{lesson.data.title}</h1>
         <p>{lesson.data.description}</p>
       </header>
+      {lesson.data.diagram && <LessonDiagram id={lesson.data.diagram} />}
       <div class="prose">
         <Content />
       </div>

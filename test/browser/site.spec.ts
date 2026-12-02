@@ -69,6 +69,27 @@ test("follows the system theme and preserves manual choices across pages", async
   await expect(header.locator(".wordmark-dark")).toBeHidden();
   await expect(footer.locator(".wordmark-light")).toBeVisible();
   await expect(footer.locator(".wordmark-dark")).toBeHidden();
+
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Playground" })
+    .click();
+  await expect(page.locator(".simulation")).toHaveCSS(
+    "border-top-color",
+    "rgb(16, 23, 42)",
+  );
+  await expect(page.locator(".simulation .diagram-pane")).toHaveCSS(
+    "background-color",
+    "rgb(248, 250, 252)",
+  );
+  await expect(page.locator(".token-inspector")).toHaveCSS(
+    "border-top-color",
+    "rgb(16, 23, 42)",
+  );
+  await expect(page.locator(".token-fields pre").first()).toHaveCSS(
+    "background-color",
+    "rgb(248, 250, 252)",
+  );
 });
 
 test("serves all lesson directory indexes with production canonicals and a sitemap", async ({
