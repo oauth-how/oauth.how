@@ -95,3 +95,30 @@ test("filters curriculum lessons and opens the in-lesson menu", async ({
     "JWT vs PASETO vs opaque tokens",
   );
 });
+
+test("recommends OAuth flows in the Flow Picker and filters reference checklist", async ({
+  page,
+}) => {
+  await page.goto("/playground/#flow-picker");
+  const picker = page.locator("#flow-picker");
+  const status = picker.getByRole("status");
+
+  await expect(status).toContainText("Authorization Code + PKCE");
+  await picker
+    .getByRole("button", { name: "Service / daemon (no user)" })
+    .click();
+  await expect(status).toContainText("Client Credentials Grant");
+
+  await picker.getByRole("button", { name: "Human user" }).click();
+  await picker
+    .getByRole("button", { name: "TV / CLI / IoT (no browser)" })
+    .click();
+  await expect(status).toContainText("Device Authorization Grant");
+
+  await page.goto("/reference/#checklist");
+  await page.getByLabel("Filter reference").fill("frame-ancestors");
+  await expect(page.locator("[data-filter-count]")).toContainText("matching");
+  await expect(page.locator(".reference-body")).toContainText(
+    "Authorization Server",
+  );
+});

@@ -1,9 +1,11 @@
 ---
 import {
   Braces,
+  Compass,
   KeyRound,
   Network,
   RefreshCw,
+  ShieldCheck,
   Smartphone,
   UserRound,
 } from "@lucide/astro";
@@ -12,6 +14,8 @@ import { pkceFlow } from "../simulation/flows/authorization-code-pkce";
 import { oidcFlow } from "../simulation/flows/oidc-authorization-code";
 import { deviceFlow } from "../simulation/flows/device-authorization-grant";
 import { refreshRotationFlow } from "../simulation/flows/refresh-token-rotation";
+import { parDpopFlow } from "../simulation/flows/par-dpop-flow";
+import FlowPicker from "../components/FlowPicker";
 import PkceExplorer from "../components/PkceExplorer";
 import TokenInspector from "../components/TokenInspector";
 import SiteLayout from "../layouts/SiteLayout.astro";
@@ -19,24 +23,29 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 
 <SiteLayout
   title="Playground"
-  description="Step through OAuth Authorization Code with PKCE, OpenID Connect sign-in, Device Authorization Grant, Refresh Token Rotation, derive PKCE S256 challenges, and compare JWT, PASETO v4, and opaque tokens."
+  description="Choose the right OAuth flow, step through PKCE, OIDC, Device Grant, Refresh Rotation, and PAR + DPoP traces, derive PKCE S256 challenges, and inspect JWT, PASETO v4, and opaque tokens."
 >
   <div class="wrap page playground">
     <header class="page-intro">
       <h1>Playground</h1>
       <p>
-        Inspect simulated OAuth and OpenID Connect exchanges, compute live PKCE
-        S256 challenges, and compare JWT, PASETO v4, and opaque token formats.
+        Choose the right grant for your architecture, inspect simulated OAuth
+        and OpenID Connect exchanges, compute live PKCE S256 challenges, and
+        compare JWT, PASETO v4, and opaque token formats.
       </p>
     </header>
     <nav class="tool-nav" aria-label="Playground sections">
+      <a href="#flow-picker">
+        <Compass size={17} stroke-width={1.8} aria-hidden="true" />
+        Flow picker
+      </a>
       <a href="#pkce">
         <Network size={17} stroke-width={1.8} aria-hidden="true" />
-        Authorization Code + PKCE
+        Auth Code + PKCE
       </a>
       <a href="#oidc">
         <UserRound size={17} stroke-width={1.8} aria-hidden="true" />
-        OpenID Connect sign-in
+        OIDC sign-in
       </a>
       <a href="#device">
         <Smartphone size={17} stroke-width={1.8} aria-hidden="true" />
@@ -45,6 +54,10 @@ import SiteLayout from "../layouts/SiteLayout.astro";
       <a href="#refresh-rotation">
         <RefreshCw size={17} stroke-width={1.8} aria-hidden="true" />
         Refresh rotation
+      </a>
+      <a href="#par-dpop">
+        <ShieldCheck size={17} stroke-width={1.8} aria-hidden="true" />
+        PAR + DPoP
       </a>
       <a href="#pkce-lab">
         <KeyRound size={17} stroke-width={1.8} aria-hidden="true" />
@@ -59,6 +72,20 @@ import SiteLayout from "../layouts/SiteLayout.astro";
     <FlowSimulation flow={oidcFlow} anchor="oidc" />
     <FlowSimulation flow={deviceFlow} anchor="device" />
     <FlowSimulation flow={refreshRotationFlow} anchor="refresh-rotation" />
+    <FlowSimulation flow={parDpopFlow} anchor="par-dpop" />
+    <section
+      class="token-lab"
+      id="flow-picker"
+      aria-labelledby="flow-picker-heading"
+    >
+      <h2 id="flow-picker-heading">Which OAuth flow should I use?</h2>
+      <p>
+        Answer up to three questions about your client architecture to get the
+        current OAuth 2.1 / RFC 9700 recommendation and jump straight to the
+        relevant lesson and trace.
+      </p>
+      <FlowPicker client:visible />
+    </section>
     <section class="token-lab" id="pkce-lab" aria-labelledby="pkce-lab-heading">
       <h2 id="pkce-lab-heading">Compute a PKCE S256 challenge</h2>
       <p>

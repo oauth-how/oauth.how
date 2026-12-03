@@ -31,3 +31,15 @@ The browser transports a temporary code back to the client. The client backend e
 - **Scope and audience.** The library API confirms that the access token applies to this API, is active, and grants read access to the requested resource.
 
 The example follows a successful grant. A denied approval can return `access_denied` to a validated callback. If the redirect URI is invalid, the authorization server must avoid redirecting to it. In this single-issuer example, the client has an existing trust relationship with the library authorization server.
+
+## Check your understanding
+
+Why does the client send `code_challenge` through the browser on `/authorize` and hold back `code_verifier` until `POST /token`?
+
+<details>
+  <summary>Reveal the answer</summary>
+  Sending only the SHA-256 commitment (`code_challenge`) through the browser
+  lets the authorization server bind the authorization code to the client that
+  started the flow. An attacker who intercepts the redirect sees the code and
+  challenge, but cannot derive `code_verifier` to redeem the code at `/token`.
+</details>

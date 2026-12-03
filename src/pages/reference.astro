@@ -4,6 +4,7 @@ import {
   CodeXml,
   FileText,
   ListTree,
+  ShieldCheck,
   SlidersHorizontal,
   Terminal,
 } from "@lucide/astro";
@@ -225,6 +226,12 @@ const specifications = [
             </a>
           </li>
           <li>
+            <a href="#checklist">
+              <ShieldCheck size={15} aria-hidden="true" />
+              Security checklist
+            </a>
+          </li>
+          <li>
             <a href="#specifications">
               <FileText size={15} aria-hidden="true" />
               Specifications
@@ -348,6 +355,51 @@ const specifications = [
           See the <a href="/playground/#pkce">complete HTTP exchange</a> for the
           fictional Reading List client.
         </p>
+        <h2 id="checklist">OAuth 2.1 &amp; RFC 9700 security checklist</h2>
+        <p>
+          A quick actor-by-actor verification list summarizing mandatory and
+          recommended defenses across modern OAuth and OpenID Connect
+          deployments.
+        </p>
+        <dl class="definitions">
+          <div>
+            <dt>Client (Relying Party)</dt>
+            <dd>
+              Use Authorization Code + PKCE <code>S256</code> for every user
+              flow (RFC 9700 §2.1.1); never use Implicit or ROPC. Bind browser
+              sessions with <code>state</code> (and <code>nonce</code> for
+              OIDC), verify <code>iss</code> on callbacks when supporting
+              multiple issuers (RFC 9207), prefer PAR (RFC 9126) and a BFF
+              architecture over storing bearer tokens in browser storage.
+            </dd>
+          </div>
+          <div>
+            <dt>Authorization Server</dt>
+            <dd>
+              Enforce exact <code>redirect_uri</code> matching (no wildcards or
+              open redirects), single-use short-lived authorization codes, PKCE{" "}
+              <code>S256</code> verification, <code>iss</code> in authorization
+              responses, <code>Cache-Control: no-store</code> on token
+              responses, <code>frame-ancestors 'none'</code> on login/consent
+              pages, and either sender-constrained refresh tokens (DPoP/mTLS) or
+              refresh token rotation with family-wide reuse revocation for
+              public clients (RFC 9700 §4.14.2).
+            </dd>
+          </div>
+          <div>
+            <dt>Resource Server (API)</dt>
+            <dd>
+              Verify token signatures against trusted JWKS with a strict
+              algorithm allowlist (never accept <code>alg: none</code>), enforce{" "}
+              <code>typ</code>, <code>iss</code>, exact <code>aud</code>,{" "}
+              <code>exp</code>, and <code>nbf</code>, validate DPoP proofs (
+              <code>htm</code>, <code>htu</code>, <code>jti</code>,{" "}
+              <code>ath</code>, <code>cnf.jkt</code>) when sender-constrained,
+              and enforce both token <code>scope</code> and object-level user
+              permissions on every request.
+            </dd>
+          </div>
+        </dl>
         <h2 id="specifications">Specifications</h2>
         <ul class="spec-list">
           {specifications.map(([label, url]) => (

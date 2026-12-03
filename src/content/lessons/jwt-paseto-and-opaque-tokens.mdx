@@ -77,3 +77,15 @@ The authorization server responds with live metadata (`{"active": true, "sub": "
 A resource server verifying a structured token locally must still enforce token type, trusted issuer, intended audience, expiration, and signature—and a valid signature alone never replaces scope and resource authorization checks. Local verification cannot observe early revocation; pair short lifetimes with `/revoke` on disconnect, or use opaque tokens with `/introspect` when immediate revocation or zero claim exposure at the edge is required.
 
 [Compare JWT, PASETO v4, and Opaque introspection in the playground](/playground/#tokens).
+
+## Check your understanding
+
+An API gateway needs to revoke a compromised access token within seconds of a user clicking **Sign out everywhere**, and security policy forbids exposing internal role IDs to browser clients. Which token format fits best?
+
+<details>
+  <summary>Reveal the answer</summary>
+  An **opaque access token** checked via `POST /introspect` (or a shared token
+  store) fits best: it carries no readable claims on the wire, and revoking the
+  token immediately causes subsequent introspection calls to return
+  `{"active": false}`.
+</details>
