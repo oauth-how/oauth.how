@@ -1,0 +1,50 @@
+---
+title: Clickjacking and frame-ancestors protection
+description: Prevent hidden-iframe consent attacks on OAuth sign-in and approval screens with CSP frame-ancestors and X-Frame-Options.
+track: security
+order: 23
+diagram: sec-clickjacking-frame-ancestors
+references:
+  - label: RFC 9700 §4.16 · Clickjacking
+    url: https://www.rfc-editor.org/rfc/rfc9700.html#section-4.16
+  - label: RFC 6749 §10.13 · Clickjacking
+    url: https://www.rfc-editor.org/rfc/rfc6749.html#section-10.13
+  - label: W3C CSP Level 3 · frame-ancestors Directive
+    url: https://www.w3.org/TR/CSP3/#directive-frame-ancestors
+---
+
+If Mina is already signed in at `https://login.example`, an attacker who can embed the authorization endpoint inside an invisible `<iframe>` can trick her into granting access to a malicious app with a single stray click.
+
+## How OAuth consent clickjacking works
+
+1. An attacker hosts a harmless-looking page at `https://evil.example` with a decoy button (“Claim free reading badge”).
+2. Directly on top of that button, the attacker renders `https://login.example/authorize?client_id=evil-app&scope=books:write...` inside an `<iframe>` styled with `opacity: 0`, aligned so the authorization server’s **Approve** button sits over the decoy.
+3. Because Mina already has a session at `login.example`, clicking the decoy actually submits the hidden consent form and redirects an authorization code to `evil-app`.
+
+## Primary defense: `Content-Security-Policy: frame-ancestors`
+
+Per [RFC 9700 §4.16](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.16), the authorization server must prevent its sign-in and consent endpoints from being framed by untrusted origins using HTTP response headers:
+
+```http
+Content-Security-Policy: frame-ancestors 'none'
+X-Frame-Options: DENY
+```
+
+- **`frame-ancestors 'none'`** tells modern browsers never to render the page inside any `<iframe>`, `<frame>`, `<object>`, or `<embed>`.
+- **`X-Frame-Options: DENY`** provides a fallback for legacy user agents that do not support CSP Level 2+.
+
+## Why JavaScript frame-busting is not enough
+
+Older guides sometimes recommend `if (window.top !== window.self) window.top.location = window.self.location`. An attacker can neutralize script-based frame-busting by adding `sandbox="allow-forms"` (omitting `allow-scripts`) to the `<iframe>`, blocking the frame-buster while still allowing Mina’s click to submit the HTML consent form. Always enforce framing rules via HTTP headers, and run interactive sign-in and consent in a visible top-level browser tab.
+
+## Check your understanding
+
+An authorization server relies on a JavaScript snippet to break out of iframes instead of sending `Content-Security-Policy: frame-ancestors 'none'`. How can an attacker bypass it?
+
+<details>
+  <summary>Reveal the answer</summary>
+  By embedding the authorization page in an `<iframe sandbox="allow-forms">`
+  that disables JavaScript execution while still allowing HTML form submission,
+  or by using navigation-blocking tricks. HTTP `frame-ancestors 'none'` and
+  `X-Frame-Options: DENY` are enforced by the browser before the page renders.
+</details>

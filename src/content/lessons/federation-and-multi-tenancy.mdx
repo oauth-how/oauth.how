@@ -1,0 +1,52 @@
+---
+title: Federation and multi-tenancy
+description: Isolate customer tenants in tokens and APIs, connect external enterprise IdPs via brokering, and understand OpenID Federation.
+track: advanced
+order: 27
+diagram: adv-federation-multitenancy
+references:
+  - label: OpenID Connect Core §5.7 · Claim Stability and Uniqueness (iss + sub)
+    url: https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability
+  - label: OpenID Federation 1.0 · Trust Chains and Entity Statements
+    url: https://openid.net/specs/openid-federation-1_0.html
+  - label: RFC 9700 §4.4 · Mix-Up Attacks in Multi-Issuer Deployments
+    url: https://www.rfc-editor.org/rfc/rfc9700.html#section-4.4
+---
+
+Real-world OAuth deployments rarely serve a single isolated user directory. SaaS products serve hundreds of organizations (**multi-tenancy**), and organizations want their members to sign in with existing workplace or university accounts (**federation**).
+
+## Enforcing tenant isolation
+
+In a multi-tenant Reading List service serving both North Branch Library and City University, two patterns keep tenant boundaries airtight:
+
+- **Per-tenant issuer URLs:** Each tenant has its own issuer identifier (such as `https://login.example/tenants/north-branch`), with isolated discovery metadata, signing keys, and user directories.
+- **Explicit tenant claims:** A shared authorization server includes an immutable `tenant_id` (or `org_id`) claim in every ID token and access token.
+
+Whichever pattern you choose, enforce three invariants everywhere:
+
+1. **Key user records by `(iss, sub)` (and `tenant_id`),** never by `email` alone—an email domain can be shared or reassigned across tenants.
+2. **Scope every database query to the verified `tenant_id` from the token,** never to a tenant ID supplied in a request header or URL body alone.
+3. **Prevent issuer mix-up** when supporting multiple upstream issuers by checking RFC 9207 `iss` in callbacks or using distinct per-tenant `redirect_uri`s ([RFC 9700 §4.4](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.4)).
+
+## Identity brokering for enterprise SSO
+
+Instead of making every microservice and frontend integrate directly with dozens of customer OIDC and SAML providers, most platforms place an **identity broker** (or multi-tenant OpenID Provider) in the middle:
+
+- Reading List integrates once with the broker using standard OIDC Authorization Code + PKCE.
+- The broker routes Mina to her organization’s upstream IdP (via OIDC or SAML), validates the upstream assertion, maps her to an internal `sub` and `tenant_id`, and issues normalized tokens to Reading List.
+
+## Scaling trust with OpenID Federation 1.0
+
+Manual bilateral client registration breaks down when thousands of institutions need to interoperate (such as national research networks or public-sector wallets). **OpenID Federation 1.0** replaces manual out-of-band setup with cryptographically signed **Entity Statements** forming a **Trust Chain** up to a shared Trust Anchor, allowing relying parties and providers to verify each other’s metadata dynamically at runtime.
+
+## Check your understanding
+
+A multi-tenant API verifies Mina’s JWT signature and `exp`, then loads the book list requested by `GET /v1/lists/99?tenant=city-uni` without checking `token.tenant_id`. What vulnerability does this create?
+
+<details>
+  <summary>Reveal the answer</summary>A cross-tenant authorization bypass
+  (broken object/tenant-level access control). A valid user in Tenant A can
+  supply Tenant B’s identifier in the query string and read Tenant B’s data
+  unless the API enforces that the target resource belongs to the verified
+  `tenant_id` inside the token.
+</details>

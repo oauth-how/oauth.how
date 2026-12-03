@@ -1,0 +1,48 @@
+---
+title: Refresh tokens and grant lifecycles
+description: Renew short-lived access tokens cleanly with grant_type=refresh_token, handle expiry, and end grants safely.
+track: oauth
+order: 5
+diagram: oauth-refresh-lifecycle
+references:
+  - label: RFC 6749 §6 · Refreshing an Access Token
+    url: https://www.rfc-editor.org/rfc/rfc6749.html#section-6
+  - label: RFC 9700 §4.14 · Refresh Token Protection
+    url: https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14
+  - label: RFC 7009 · OAuth 2.0 Token Revocation
+    url: https://www.rfc-editor.org/rfc/rfc7009.html
+---
+
+Access tokens are intentionally short-lived (often 5–15 minutes) so a leaked bearer token expires quickly. Asking Mina to click through sign-in and consent every ten minutes would ruin the experience—so OAuth 2.0 separates short-lived **access tokens** from longer-lived **refresh tokens**.
+
+## How a refresh exchange works
+
+When Mina’s access token expires (or shortly before `expires_in` elapses), Reading List posts its refresh token directly to `/token` over TLS ([RFC 6749 §6](https://www.rfc-editor.org/rfc/rfc6749.html#section-6)):
+
+```http
+POST /token HTTP/1.1
+Host: login.example
+Authorization: Basic cmVhZGluZy1saXN0OmRlbW8tY2xpZW50LXNlY3JldA==
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=refresh_token&refresh_token=demo_rt_4Kp8Lm2Qx9
+```
+
+- The authorization server verifies the client, confirms the underlying grant is still active, and returns a new access token (and, with rotation, a new refresh token).
+- Reading List may optionally pass a narrower `scope` to request a down-scoped access token, but can never widen the original grant without Mina’s consent.
+- If the grant was revoked or the refresh token expired, `/token` returns `400 invalid_grant`, signaling Reading List to prompt Mina to reconnect.
+
+## Ending a grant cleanly
+
+When Mina disconnects Reading List from her library settings (or signs out), Reading List should call the server’s revocation endpoint (`POST /revoke`, [RFC 7009](https://www.rfc-editor.org/rfc/rfc7009.html)) with the refresh token so the grant is terminated immediately on the server rather than lingering until expiry.
+
+## Check your understanding
+
+Reading List receives `400 invalid_grant` when presenting its stored refresh token to `/token`. Should it retry in a tight loop?
+
+<details>
+  <summary>Reveal the answer</summary>
+  No. `invalid_grant` means the refresh token is expired, revoked, or invalid.
+  The client should discard the stored tokens and guide the user through a fresh
+  Authorization Code + PKCE flow when access is needed again.
+</details>

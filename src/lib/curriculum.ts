@@ -12,11 +12,7 @@ export const curriculum = [
     id: "oauth",
     title: "OAuth 2.0",
     level: "Beginner to intermediate",
-    topics: [
-      "Client Credentials and Device Authorization Grant",
-      "Refresh tokens",
-      "Endpoints, redirects, scopes, and consent",
-    ],
+    topics: [],
   },
   {
     id: "oidc",
@@ -32,11 +28,7 @@ export const curriculum = [
     id: "tokens",
     title: "Tokens and cryptography",
     level: "Intermediate",
-    topics: [
-      "JWS and JWE",
-      "Introspection, expiration, and revocation",
-      "Key management and signing-key rotation",
-    ],
+    topics: [],
   },
   {
     id: "authorization",
@@ -52,23 +44,13 @@ export const curriculum = [
     id: "security",
     title: "Security",
     level: "Intermediate to advanced",
-    topics: [
-      "State, CSRF, and code interception",
-      "Redirect URI validation",
-      "Theft, replay, and refresh token rotation",
-      "Issuer and audience checks",
-      "Deprecated and discouraged flows",
-    ],
+    topics: [],
   },
   {
     id: "advanced",
     title: "Advanced topics",
     level: "Advanced",
-    topics: [
-      "Token exchange, DPoP, PAR, and mTLS",
-      "Federation and multi-tenancy",
-      "OAuth metadata and interoperability",
-    ],
+    topics: [],
   },
 ] as const satisfies readonly {
   id: string;
@@ -89,6 +71,22 @@ export const lessonDiagrams = [
   "authz-scopes-vs-permissions",
   "authz-rbac-vs-abac",
   "authz-audience-least-privilege",
+  "sec-csrf-and-pkce",
+  "sec-redirect-uri-matching",
+  "sec-refresh-token-rotation",
+  "sec-mixup-and-iss",
+  "sec-deprecated-vs-modern",
+  "sec-clickjacking-frame-ancestors",
+  "sec-par-integrity",
+  "sec-bff-vs-spa",
+  "adv-exchange-dpop-mtls",
+  "adv-federation-multitenancy",
+  "adv-metadata-interop",
+  "oauth-refresh-lifecycle",
+  "oauth-endpoints-consent",
+  "tokens-jws-vs-jwe",
+  "tokens-introspection-revocation",
+  "tokens-key-rotation",
 ] as const;
 
 export type LessonDiagramId = (typeof lessonDiagrams)[number];

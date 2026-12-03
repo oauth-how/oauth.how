@@ -1,22 +1,30 @@
 ---
-import { Braces, Network, UserRound } from "@lucide/astro";
+import {
+  Braces,
+  KeyRound,
+  Network,
+  Smartphone,
+  UserRound,
+} from "@lucide/astro";
 import FlowSimulation from "../components/FlowSimulation.astro";
 import { pkceFlow } from "../simulation/flows/authorization-code-pkce";
 import { oidcFlow } from "../simulation/flows/oidc-authorization-code";
+import { deviceFlow } from "../simulation/flows/device-authorization-grant";
+import PkceExplorer from "../components/PkceExplorer";
 import TokenInspector from "../components/TokenInspector";
 import SiteLayout from "../layouts/SiteLayout.astro";
 ---
 
 <SiteLayout
   title="Playground"
-  description="Step through OAuth Authorization Code with PKCE, OpenID Connect sign-in, and verify a sample JWT with the browser’s Web Crypto API."
+  description="Step through OAuth Authorization Code with PKCE, OpenID Connect sign-in, Device Authorization Grant, derive PKCE S256 challenges, and verify a sample JWT with Web Crypto."
 >
   <div class="wrap page playground">
     <header class="page-intro">
       <h1>Playground</h1>
       <p>
-        Inspect simulated OAuth and OpenID Connect exchanges, then decode and
-        verify a sample access token.
+        Inspect simulated OAuth and OpenID Connect exchanges, compute live PKCE
+        S256 challenges, and decode and verify a sample access token.
       </p>
     </header>
     <nav class="tool-nav" aria-label="Playground sections">
@@ -28,6 +36,14 @@ import SiteLayout from "../layouts/SiteLayout.astro";
         <UserRound size={17} stroke-width={1.8} aria-hidden="true" />
         OpenID Connect sign-in
       </a>
+      <a href="#device">
+        <Smartphone size={17} stroke-width={1.8} aria-hidden="true" />
+        Device grant
+      </a>
+      <a href="#pkce-lab">
+        <KeyRound size={17} stroke-width={1.8} aria-hidden="true" />
+        PKCE S256 lab
+      </a>
       <a href="#tokens">
         <Braces size={17} stroke-width={1.8} aria-hidden="true" />
         JWT inspector
@@ -35,6 +51,16 @@ import SiteLayout from "../layouts/SiteLayout.astro";
     </nav>
     <FlowSimulation flow={pkceFlow} anchor="pkce" />
     <FlowSimulation flow={oidcFlow} anchor="oidc" />
+    <FlowSimulation flow={deviceFlow} anchor="device" />
+    <section class="token-lab" id="pkce-lab" aria-labelledby="pkce-lab-heading">
+      <h2 id="pkce-lab-heading">Compute a PKCE S256 challenge</h2>
+      <p>
+        Edit the verifier or generate a fresh random value to see how{" "}
+        <code>BASE64URL(SHA256(ASCII(code_verifier)))</code> derives the
+        front-channel challenge locally in your browser using Web Crypto.
+      </p>
+      <PkceExplorer client:visible />
+    </section>
     <section class="token-lab" id="tokens" aria-labelledby="token-heading">
       <h2 id="token-heading">Inspect a JWT</h2>
       <p>

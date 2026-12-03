@@ -1,9 +1,11 @@
 import { pkceFlow } from "./authorization-code-pkce";
 import { oidcFlow } from "./oidc-authorization-code";
+import { deviceFlow } from "./device-authorization-grant";
 
 export const flows = {
   "authorization-code-pkce": pkceFlow,
   "oidc-authorization-code": oidcFlow,
+  "device-authorization-grant": deviceFlow,
 } as const;
 
 export function isFlowId(value: unknown): value is keyof typeof flows {

@@ -1,0 +1,45 @@
+---
+title: State, CSRF, and code interception
+description: Protect browser callbacks against cross-site request forgery and stop stolen authorization codes with PKCE.
+track: security
+order: 18
+diagram: sec-csrf-and-pkce
+references:
+  - label: RFC 9700 §2.1 · Protecting Redirect-Based Flows
+    url: https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1
+  - label: RFC 9700 §4.7 · Cross-Site Request Forgery
+    url: https://www.rfc-editor.org/rfc/rfc9700.html#section-4.7
+  - label: RFC 7636 §4 · Proof Key for Code Exchange (PKCE)
+    url: https://www.rfc-editor.org/rfc/rfc7636.html#section-4
+  - label: RFC 6749 §10.12 · Cross-Site Request Forgery
+    url: https://www.rfc-editor.org/rfc/rfc6749.html#section-10.12
+---
+
+Because an OAuth authorization code travels through the user’s browser, two distinct attacks target the front channel: **callback CSRF** (tricking Mina’s browser into redeeming an attacker’s code) and **code interception** (stealing Mina’s code before the legitimate client can redeem it).
+
+## Callback CSRF (code injection)
+
+In a callback CSRF attack, an attacker starts an OAuth flow on their own account, pauses right before `/oauth/callback`, and lures Mina’s signed-in browser into visiting `https://reading.example/oauth/callback?code=attacker_code`. If Reading List blindly exchanges that code, Mina’s Reading List account gets linked to the attacker’s library—or worse, signs her into the attacker’s account so anything she saves becomes visible to the attacker.
+
+To block this, Reading List generates a high-entropy, single-use `state` value bound to Mina’s browser via an `HttpOnly`, `Secure` cookie (`SameSite=Lax`). When `/oauth/callback` arrives, Reading List compares the query `state` against the cookie and rejects the callback if either is missing or mismatched.
+
+## Authorization code interception
+
+On mobile devices (custom URI schemes) or shared systems, a malicious app can intercept the callback URL and read `code`. Without PKCE, the attacker could post that stolen `code` to `/token` and obtain an access token.
+
+With [PKCE (`S256`)](https://www.rfc-editor.org/rfc/rfc7636.html#section-4), the client sends `code_challenge = BASE64URL(SHA256(ASCII(code_verifier)))` in the authorization request and keeps `code_verifier` secret until the back-channel token request. Because the attacker cannot invert SHA-256 to recover `code_verifier`, the authorization server rejects the redemption with `400 invalid_grant`.
+
+## How `state` and PKCE work together
+
+Per [RFC 9700 §2.1](https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1), PKCE itself also prevents CSRF/code injection when the client verifies that the authorization server actually enforces PKCE (because an injected attacker code will not match Mina’s saved `code_verifier`). Using **both** PKCE (`S256`) and a session-bound `state` value protects clients even when interacting with older servers and gives a clean, opaque handle for restoring post-login navigation.
+
+## Check your understanding
+
+An attacker intercepts Mina’s authorization code from a browser redirect and sends it to `POST /token` with `grant_type=authorization_code`. Why does the authorization server refuse to issue a token?
+
+<details>
+  <summary>Reveal the answer</summary>
+  The authorization server stored Mina’s `code_challenge` alongside the code.
+  Without the client’s secret `code_verifier` whose SHA-256 digest matches that
+  challenge, the token endpoint rejects the request with `invalid_grant`.
+</details>

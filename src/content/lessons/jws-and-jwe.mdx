@@ -1,0 +1,48 @@
+---
+title: JWS and JWE
+description: Separate integrity and authenticity (JSON Web Signature) from confidentiality (JSON Web Encryption) and avoid JWT algorithm pitfalls.
+track: tokens
+order: 12
+diagram: tokens-jws-vs-jwe
+references:
+  - label: RFC 7515 · JSON Web Signature (JWS)
+    url: https://www.rfc-editor.org/rfc/rfc7515.html
+  - label: RFC 7516 · JSON Web Encryption (JWE)
+    url: https://www.rfc-editor.org/rfc/rfc7516.html
+  - label: RFC 8725 §3 · JWT Security Best Practices
+    url: https://www.rfc-editor.org/rfc/rfc8725.html#section-3
+---
+
+A JSON Web Token (JWT) is an abstract claim set that travels inside a cryptographic wrapper: either a **JWS** (signed, readable by anyone) or a **JWE** (encrypted, readable only by the intended recipient).
+
+## JSON Web Signature (JWS · RFC 7515)
+
+A compact JWS has **three** Base64url segments separated by dots: `header.payload.signature`.
+
+- **Protects integrity and authenticity:** Anyone with the token can Base64url-decode `payload`, so never place secrets in a plain JWS. Verifying the signature with a trusted key proves the issuer created the claims and nobody altered them.
+- **Prefer asymmetric algorithms** (`RS256`, `ES256`, `EdDSA`) for OAuth/OIDC so only the authorization server holds the private signing key while every relying party and API verifies using public keys from JWKS.
+
+## JSON Web Encryption (JWE · RFC 7516)
+
+A compact JWE has **five** Base64url segments: `header.encrypted_key.iv.ciphertext.auth_tag`.
+
+- **Protects confidentiality:** Only the holder of the recipient’s decryption key can read the claims inside `ciphertext`, and authenticated encryption (`AES-GCM`) protects against tampering.
+- **Nested JWTs (sign then encrypt):** When a token needs both issuer authenticity and payload confidentiality, the issuer signs a JWS first and then wraps that JWS inside a JWE (`cty: "JWT"`).
+
+## Preventing algorithm confusion (RFC 8725)
+
+Per [RFC 8725 §3.1](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.1), verifiers must **explicitly configure an allowlist of expected algorithms** rather than blindly trusting the untrusted `alg` header in the token:
+
+- Reject `alg: "none"` for signed tokens.
+- Never let a token’s `alg: "HS256"` trick a library into using an RSA public key as an HMAC shared secret.
+
+## Check your understanding
+
+Reading List receives an unencrypted JWS ID token (`header.payload.signature`). Can Mina or a proxy read her `sub` and `email` claims without having the OpenID Provider’s signing key?
+
+<details>
+  <summary>Reveal the answer</summary>
+  Yes. JWS Base64url-encodes the header and payload for transport safety—it does
+  not encrypt them. If claims must remain confidential in transit or in
+  untrusted environments, use JWE (or opaque tokens) instead.
+</details>

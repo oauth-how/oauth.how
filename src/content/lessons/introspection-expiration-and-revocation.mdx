@@ -1,0 +1,61 @@
+---
+title: Introspection, expiration, and revocation
+description: Balance local JWT checks against live token state with short lifetimes, RFC 7662 introspection, and RFC 7009 revocation.
+track: tokens
+order: 13
+diagram: tokens-introspection-revocation
+references:
+  - label: RFC 7662 · OAuth 2.0 Token Introspection
+    url: https://www.rfc-editor.org/rfc/rfc7662.html
+  - label: RFC 7009 · OAuth 2.0 Token Revocation
+    url: https://www.rfc-editor.org/rfc/rfc7009.html
+  - label: RFC 9700 §4.14 · Refresh Token Protection
+    url: https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14
+---
+
+Every token eventually needs to stop working—either naturally when its lifetime ends (`exp`) or immediately when Mina disconnects an app or suspects a compromise.
+
+## Short expiration as the baseline
+
+Because locally verified JWTs cannot be “un-signed” once issued, keep access token lifetimes short (for example, 5–15 minutes) and renew them with refresh tokens. Short lifetimes bound how long a stolen or revoked access token can remain valid at resource servers that verify signatures offline.
+
+## Live token checks with Introspection (RFC 7662)
+
+When a resource server receives an opaque token—or needs real-time revocation awareness for a high-risk operation—it calls the authorization server’s introspection endpoint ([RFC 7662](https://www.rfc-editor.org/rfc/rfc7662.html)) with API authentication:
+
+```http
+POST /introspect HTTP/1.1
+Host: login.example
+Authorization: Basic bGlicmFyeS1hcGk6ZGVtby1hcGktc2VjcmV0
+Content-Type: application/x-www-form-urlencoded
+
+token=demo_at_TVW6gksBwL4M&token_type_hint=access_token
+```
+
+The authorization server responds with `{"active": true, "sub": "usr_mina_92", "scope": "books:read", "aud": "https://library-api.example", "exp": 1745410200}`—or simply `{"active": false}` if the token is expired, revoked, or unknown.
+
+## Ending grants with Revocation (RFC 7009)
+
+When Mina clicks **Disconnect library** in Reading List, the client notifies the authorization server via [RFC 7009](https://www.rfc-editor.org/rfc/rfc7009.html):
+
+```http
+POST /revoke HTTP/1.1
+Host: login.example
+Authorization: Basic cmVhZGluZy1saXN0OmRlbW8tY2xpZW50LXNlY3JldA==
+Content-Type: application/x-www-form-urlencoded
+
+token=demo_rt_4Kp8Lm2Qx9&token_type_hint=refresh_token
+```
+
+Revoking a refresh token invalidates the refresh token and typically any access tokens tied to that grant. Per RFC 7009 §2.2, the server returns `200 OK` even if the token was already invalid so callers cannot probe whether arbitrary tokens exist.
+
+## Check your understanding
+
+Mina revokes Reading List’s grant via `/revoke`, but the Library API verifies JWT access tokens purely locally without calling `/introspect`. When does the Library API stop accepting Mina’s existing access token?
+
+<details>
+  <summary>Reveal the answer</summary>
+  When the access token’s `exp` timestamp passes (unless the API also checks a
+  revocation list, event stream, or `/introspect`). That is why locally verified
+  access tokens should stay short-lived.
+</details>

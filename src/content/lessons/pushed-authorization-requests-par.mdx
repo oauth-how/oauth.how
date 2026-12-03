@@ -1,0 +1,65 @@
+---
+title: Pushed Authorization Requests (PAR) for request integrity
+description: Upload OAuth authorization parameters over an authenticated back channel so the browser only carries an opaque request_uri.
+track: security
+order: 24
+diagram: sec-par-integrity
+references:
+  - label: RFC 9126 · OAuth 2.0 Pushed Authorization Requests (PAR)
+    url: https://www.rfc-editor.org/rfc/rfc9126.html
+  - label: RFC 9126 §2 · Pushed Authorization Request Endpoint
+    url: https://www.rfc-editor.org/rfc/rfc9126.html#section-2
+  - label: RFC 9700 §2.1 · Protecting Redirect-Based Flows
+    url: https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1
+---
+
+In a classic Authorization Code redirect, Reading List places `scope`, `redirect_uri`, `state`, `nonce`, and `code_challenge` directly in the browser’s query string. Anyone observing or controlling the browser—including the user, a malicious extension, or an intermediate script—can read or tamper with those parameters before `login.example` receives them.
+
+**Pushed Authorization Requests ([RFC 9126](https://www.rfc-editor.org/rfc/rfc9126.html))** move those parameters off the front channel and onto an authenticated back-channel call.
+
+## How PAR works in two steps
+
+1. **Push parameters on the back channel.** Reading List’s backend sends a `POST` request to the authorization server’s `pushed_authorization_request_endpoint` (`/par`) with client authentication and the full set of authorization parameters:
+
+```http
+POST /par HTTP/1.1
+Host: login.example
+Authorization: Basic cmVhZGluZy1saXN0OmRlbW8tY2xpZW50LXNlY3JldA==
+Content-Type: application/x-www-form-urlencoded
+
+response_type=code&client_id=reading-list&redirect_uri=https%3A%2F%2Freading.example%2Foauth%2Fcallback&scope=books%3Aread&code_challenge=cuP8PtQCuYvuX1Q8SvpKqsZx96-n56TR_nk4jGiG6QA&code_challenge_method=S256
+```
+
+The authorization server authenticates the client, validates the parameters immediately, stores them for a short lifetime (for example, 60 seconds), and returns `201 Created`:
+
+```json
+{
+  "request_uri": "urn:ietf:params:oauth:request_uri:6esc_11ACC5bwc014ltc14eY22c",
+  "expires_in": 60
+}
+```
+
+2. **Redirect the browser with only `client_id` and `request_uri`.**
+
+```http
+GET /authorize?client_id=reading-list&request_uri=urn%3Aietf%3Aparams%3Aoauth%3Arequest_uri%3A6esc_11ACC5bwc014ltc14eY22c HTTP/1.1
+Host: login.example
+```
+
+## Security and operational benefits
+
+- **Request integrity and confidentiality:** Neither the user nor browser scripts can alter `scope`, `redirect_uri`, `code_challenge`, or rich `authorization_details` in transit.
+- **Up-front client authentication:** Confidential clients authenticate _before_ the browser is ever redirected, stopping unauthenticated attackers from crafting bogus authorization URLs for that client.
+- **No URL length limits:** Large `authorization_details` or policy claims never hit browser or proxy URL caps.
+- **Enforceable via Discovery:** High-assurance servers can advertise `require_pushed_authorization_requests: true` in `/.well-known/openid-configuration` and reject plain query-string `/authorize` requests.
+
+## Check your understanding
+
+Reading List uses PAR to start an OAuth flow. Mina edits the browser address bar during the redirect to add `books:write` to the query string. Does the authorization server grant `books:write`?
+
+<details>
+  <summary>Reveal the answer</summary>
+  No. With PAR, the authorization server loads the parameters stored under the
+  single-use `request_uri` from the authenticated `POST /par` call and ignores
+  or rejects unauthorized query parameters added to `/authorize`.
+</details>

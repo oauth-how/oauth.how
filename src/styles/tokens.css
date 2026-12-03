@@ -138,6 +138,28 @@
 .token-result .rejected {
   color: var(--danger);
 }
+.pkce-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+.pkce-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.65rem;
+  padding: 0.42rem 0.65rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+}
+.pkce-input:enabled:hover {
+  border-color: var(--accent);
+}
+.pkce-input:disabled {
+  opacity: 0.65;
+}
 @media (max-width: 40rem) {
   .token-fields {
     grid-template-columns: 1fr;
@@ -146,6 +168,9 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding-inline: 0.75rem;
+  }
+  .pkce-controls {
+    grid-template-columns: 1fr;
   }
   .token-controls label {
     min-width: 0;

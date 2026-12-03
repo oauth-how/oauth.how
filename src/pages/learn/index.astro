@@ -109,22 +109,24 @@ const chapters = curriculum.map((track, index) => ({
                   ))}
                 </ol>
               )}
-              <details class="track-topics">
-                <summary>
-                  <ChevronDown
-                    size={16}
-                    stroke-width={1.8}
-                    aria-hidden="true"
-                  />
-                  {lessons.length ? "Planned topics" : "Browse topics"}{" "}
-                  <span>({topics.length})</span>
-                </summary>
-                <ul>
-                  {topics.map((topic) => (
-                    <li>{topic}</li>
-                  ))}
-                </ul>
-              </details>
+              {topics.length > 0 && (
+                <details class="track-topics">
+                  <summary>
+                    <ChevronDown
+                      size={16}
+                      stroke-width={1.8}
+                      aria-hidden="true"
+                    />
+                    {lessons.length ? "Planned topics" : "Browse topics"}{" "}
+                    <span>({topics.length})</span>
+                  </summary>
+                  <ul>
+                    {topics.map((topic) => (
+                      <li>{topic}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </section>
           ),
         )}

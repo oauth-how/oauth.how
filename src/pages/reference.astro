@@ -31,21 +31,56 @@ const definitions = [
     "A value that describes requested or granted access. Its meaning is defined by the authorization server and resource policy.",
   ],
   [
-    "Audience",
-    "The intended recipient of a token. An API checks that an access token is intended for it.",
+    "Audience (aud)",
+    "The intended recipient of a token. An API checks that an access token is intended for it; an OIDC client checks its own client_id in an ID token.",
   ],
-  ["Issuer", "The authority that issued the token or authentication result."],
+  [
+    "Issuer (iss)",
+    "The authority that issued the token or authentication result.",
+  ],
   [
     "Bearer token",
     "A token that can be used by whoever holds it. The recipient checks the token and its authorization.",
+  ],
+  [
+    "ID token",
+    "A signed JWT issued by an OpenID Provider to a relying party conveying claims about an end-user authentication event.",
+  ],
+  [
+    "Refresh token",
+    "A credential used by an eligible client at the token endpoint to obtain new access tokens under an existing grant.",
+  ],
+  [
+    "Nonce",
+    "A single-use random value sent in an OpenID Connect authentication request and echoed inside the signed ID token to prevent replay.",
+  ],
+  [
+    "PKCE",
+    "Proof Key for Code Exchange. A client commits to a fresh verifier using a challenge and presents the verifier when redeeming the code.",
+  ],
+  [
+    "PAR (Pushed Authorization Request)",
+    "An authenticated back-channel POST to /par that stores authorization parameters server-side and returns a short-lived request_uri.",
+  ],
+  [
+    "DPoP",
+    "Demonstrating Proof of Possession (RFC 9449). Binds tokens at the application layer to a client’s asymmetric key thumbprint (cnf.jkt).",
+  ],
+  [
+    "mTLS",
+    "Mutual TLS (RFC 8705). Authenticates confidential clients and binds tokens at the transport layer to an X.509 certificate thumbprint (cnf.x5t#S256).",
+  ],
+  [
+    "JWKS",
+    "JSON Web Key Set (RFC 7517). A JSON document publishing public keys indexed by kid for verifying signatures and supporting key rotation.",
   ],
   [
     "Introspection",
     "An authenticated request to learn whether a token is active and obtain applicable metadata.",
   ],
   [
-    "PKCE",
-    "Proof Key for Code Exchange. A client commits to a fresh verifier using a challenge and presents the verifier when redeeming the code.",
+    "Token exchange",
+    "An RFC 8693 grant that lets a service exchange an incoming token for a narrower, audience-restricted downstream token.",
   ],
 ];
 const specifications = [
@@ -55,7 +90,7 @@ const specifications = [
     "https://www.rfc-editor.org/rfc/rfc9700.html",
   ],
   [
-    "RFC 7636 · Proof Key for Code Exchange",
+    "RFC 7636 · Proof Key for Code Exchange (PKCE)",
     "https://www.rfc-editor.org/rfc/rfc7636.html",
   ],
   [
@@ -66,7 +101,26 @@ const specifications = [
     "OpenID Connect Core 1.0",
     "https://openid.net/specs/openid-connect-core-1_0.html",
   ],
-  ["RFC 7519 · JSON Web Token", "https://www.rfc-editor.org/rfc/rfc7519.html"],
+  [
+    "OpenID Connect Discovery 1.0",
+    "https://openid.net/specs/openid-connect-discovery-1_0.html",
+  ],
+  [
+    "RFC 7515 · JSON Web Signature (JWS)",
+    "https://www.rfc-editor.org/rfc/rfc7515.html",
+  ],
+  [
+    "RFC 7516 · JSON Web Encryption (JWE)",
+    "https://www.rfc-editor.org/rfc/rfc7516.html",
+  ],
+  [
+    "RFC 7517 · JSON Web Key (JWK / JWKS)",
+    "https://www.rfc-editor.org/rfc/rfc7517.html",
+  ],
+  [
+    "RFC 7519 · JSON Web Token (JWT)",
+    "https://www.rfc-editor.org/rfc/rfc7519.html",
+  ],
   [
     "RFC 8725 · JWT Best Current Practices",
     "https://www.rfc-editor.org/rfc/rfc8725.html",
@@ -82,6 +136,54 @@ const specifications = [
   [
     "RFC 7009 · Token Revocation",
     "https://www.rfc-editor.org/rfc/rfc7009.html",
+  ],
+  [
+    "RFC 8414 · OAuth 2.0 Authorization Server Metadata",
+    "https://www.rfc-editor.org/rfc/rfc8414.html",
+  ],
+  [
+    "RFC 8628 · OAuth 2.0 Device Authorization Grant",
+    "https://www.rfc-editor.org/rfc/rfc8628.html",
+  ],
+  [
+    "RFC 8693 · OAuth 2.0 Token Exchange",
+    "https://www.rfc-editor.org/rfc/rfc8693.html",
+  ],
+  [
+    "RFC 8705 · Mutual-TLS Client Auth & Certificate-Bound Tokens",
+    "https://www.rfc-editor.org/rfc/rfc8705.html",
+  ],
+  [
+    "RFC 8707 · Resource Indicators for OAuth 2.0",
+    "https://www.rfc-editor.org/rfc/rfc8707.html",
+  ],
+  [
+    "RFC 9126 · Pushed Authorization Requests (PAR)",
+    "https://www.rfc-editor.org/rfc/rfc9126.html",
+  ],
+  [
+    "RFC 9207 · Authorization Server Issuer Identification",
+    "https://www.rfc-editor.org/rfc/rfc9207.html",
+  ],
+  [
+    "RFC 9396 · Rich Authorization Requests (RAR)",
+    "https://www.rfc-editor.org/rfc/rfc9396.html",
+  ],
+  [
+    "RFC 9449 · Demonstrating Proof of Possession (DPoP)",
+    "https://www.rfc-editor.org/rfc/rfc9449.html",
+  ],
+  [
+    "RFC 9728 · OAuth 2.0 Protected Resource Metadata",
+    "https://www.rfc-editor.org/rfc/rfc9728.html",
+  ],
+  [
+    "OpenID FAPI 2.0 Security Profile",
+    "https://openid.net/specs/fapi-security-profile-2_0-final.html",
+  ],
+  [
+    "IETF OAuth 2.0 for Browser-Based Applications (BCP)",
+    "https://datatracker.ietf.org/doc/draft-ietf-oauth-browser-based-apps/",
   ],
 ];
 ---
@@ -140,7 +242,7 @@ const specifications = [
             </div>
           ))}
         </dl>
-        <h2 id="parameters">Authorization Code + PKCE parameters</h2>
+        <h2 id="parameters">Core OAuth &amp; OIDC parameters</h2>
         <dl class="definitions">
           <div>
             <dt>
@@ -178,6 +280,53 @@ const specifications = [
             <dd>
               The grant type and the original verifier in the token request
               body.
+            </dd>
+          </div>
+          <div>
+            <dt>
+              <code>scope=openid</code>, <code>nonce</code>
+            </dt>
+            <dd>
+              Requests an OpenID Connect ID token and binds it to the initiating
+              browser transaction to prevent replay.
+            </dd>
+          </div>
+          <div>
+            <dt>
+              <code>iss</code> (RFC 9207)
+            </dt>
+            <dd>
+              Issuer identifier returned in the authorization callback so
+              multi-issuer clients can prevent mix-up attacks.
+            </dd>
+          </div>
+          <div>
+            <dt>
+              <code>resource</code> (RFC 8707)
+            </dt>
+            <dd>
+              Identifies the target resource server so the authorization server
+              binds the access token’s <code>aud</code> to a single API.
+            </dd>
+          </div>
+          <div>
+            <dt>
+              <code>request_uri</code> (RFC 9126)
+            </dt>
+            <dd>
+              Opaque reference returned by <code>POST /par</code> and passed to{" "}
+              <code>/authorize</code> so parameters cannot be modified in the
+              browser URL.
+            </dd>
+          </div>
+          <div>
+            <dt>
+              <code>grant_type=client_credentials</code>,{" "}
+              <code>grant_type=refresh_token</code>
+            </dt>
+            <dd>
+              Token endpoint grant types for machine-to-machine access without a
+              user and for renewing expired access tokens.
             </dd>
           </div>
         </dl>

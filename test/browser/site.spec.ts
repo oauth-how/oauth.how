@@ -4,14 +4,31 @@ const lessonSlugs = [
   "authentication-vs-authorization",
   "oauth-actors-and-trust-boundaries",
   "authorization-code-pkce",
+  "client-credentials-and-device-grant",
+  "refresh-tokens-and-grant-lifecycles",
+  "endpoints-redirects-and-consent",
   "authentication-with-oidc",
   "id-tokens-claims-and-nonce",
   "discovery-jwks-and-userinfo",
   "access-id-and-refresh-tokens",
   "jwt-paseto-and-opaque-tokens",
+  "jws-and-jwe",
+  "introspection-expiration-and-revocation",
+  "key-management-and-rotation",
   "scopes-and-permissions",
   "rbac-and-abac",
   "audience-consent-and-least-privilege",
+  "state-csrf-and-code-interception",
+  "redirect-uri-validation",
+  "token-theft-replay-and-rotation",
+  "issuer-and-audience-checks",
+  "deprecated-and-discouraged-flows",
+  "clickjacking-and-frame-ancestors",
+  "pushed-authorization-requests-par",
+  "browser-based-clients-bff-vs-spa",
+  "token-exchange-dpop-and-mtls",
+  "federation-and-multi-tenancy",
+  "oauth-metadata-and-interoperability",
 ];
 
 test("follows the system theme and preserves manual choices across pages", async ({
@@ -88,11 +105,11 @@ test("follows the system theme and preserves manual choices across pages", async
     "background-color",
     "rgb(248, 250, 252)",
   );
-  await expect(page.locator(".token-inspector")).toHaveCSS(
+  await expect(page.locator("#tokens .token-inspector")).toHaveCSS(
     "border-top-color",
     "rgb(16, 23, 42)",
   );
-  await expect(page.locator(".token-fields pre").first()).toHaveCSS(
+  await expect(page.locator("#tokens .token-fields pre").first()).toHaveCSS(
     "background-color",
     "rgb(248, 250, 252)",
   );

@@ -1,0 +1,45 @@
+---
+title: Endpoints, redirects, scopes, and consent
+description: See how OAuth endpoints divide front-channel user interaction from back-channel token operations and consent handling.
+track: oauth
+order: 6
+diagram: oauth-endpoints-consent
+references:
+  - label: RFC 6749 §3 · Protocol Endpoints
+    url: https://www.rfc-editor.org/rfc/rfc6749.html#section-3
+  - label: RFC 6749 §4.1.2.1 · Authorization Error Responses
+    url: https://www.rfc-editor.org/rfc/rfc6749.html#section-4.1.2.1
+  - label: RFC 9700 §2.1 · Protecting Redirect-Based Flows
+    url: https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1
+---
+
+Every OAuth 2.0 integration revolves around two endpoints on the authorization server and one callback endpoint on the client—each operating on a different trust channel.
+
+## Front channel vs back channel endpoints
+
+| Endpoint          | Owner                | Channel                 | Primary job                                                 |
+| ----------------- | -------------------- | ----------------------- | ----------------------------------------------------------- |
+| `/authorize`      | Authorization server | Front channel (browser) | Authenticate user, show consent, issue authorization code   |
+| `/oauth/callback` | Client               | Front channel (browser) | Receive `code` + `state` (or `error`), validate transaction |
+| `/token`          | Authorization server | Back channel (TLS)      | Authenticate client, verify PKCE, issue or refresh tokens   |
+
+Separating `/authorize` from `/token` is deliberate: interactive sign-in and consent require the user’s browser, while client secrets, PKCE verifiers, and tokens belong on direct server-to-server TLS connections.
+
+## Consent screens and error responses
+
+A clear consent screen tells Mina **which application** is asking (`Reading List`), **which permissions** it wants (`Read your saved books`), and gives her an equally clear **Deny** option.
+
+- If Mina clicks **Deny**, the authorization server redirects back to the verified `redirect_uri` with `?error=access_denied&state=...` ([RFC 6749 §4.1.2.1](https://www.rfc-editor.org/rfc/rfc6749.html#section-4.1.2.1)). Reading List still checks `state`, then displays a calm message without treating denial as a crash.
+- If `client_id` or `redirect_uri` is invalid, the authorization server must **not** redirect—it displays an error directly to Mina.
+
+## Check your understanding
+
+Mina clicks **Deny** on the library consent screen. How does the authorization server inform Reading List, and what must Reading List still check?
+
+<details>
+  <summary>Reveal the answer</summary>
+  The authorization server redirects Mina’s browser to Reading List’s verified
+  `redirect_uri` with `?error=access_denied&state=...`. Reading List should
+  still verify `state` before clearing the pending attempt and showing a clear
+  cancelled state.
+</details>

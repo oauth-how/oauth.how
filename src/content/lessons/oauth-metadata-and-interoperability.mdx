@@ -1,0 +1,64 @@
+---
+title: OAuth metadata and interoperability
+description: Discover API and authorization server capabilities dynamically with RFC 8414 and RFC 9728, and align with OAuth 2.1 and FAPI 2.0.
+track: advanced
+order: 28
+diagram: adv-metadata-interop
+references:
+  - label: RFC 8414 · OAuth 2.0 Authorization Server Metadata
+    url: https://www.rfc-editor.org/rfc/rfc8414.html
+  - label: RFC 9728 · OAuth 2.0 Protected Resource Metadata
+    url: https://www.rfc-editor.org/rfc/rfc9728.html
+  - label: RFC 9068 · JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens
+    url: https://www.rfc-editor.org/rfc/rfc9068.html
+  - label: OpenID FAPI 2.0 Security Profile
+    url: https://openid.net/specs/fapi-security-profile-2_0-final.html
+---
+
+Modern OAuth ecosystems rely on machine-readable metadata documents and shared security profiles so clients, authorization servers, and APIs can interoperate without brittle, vendor-specific configuration.
+
+## Authorization Server Metadata (RFC 8414)
+
+[RFC 8414](https://www.rfc-editor.org/rfc/rfc8414.html) generalizes OpenID Connect Discovery to all OAuth 2.0 authorization servers via `/.well-known/oauth-authorization-server` (while OIDC providers also serve `/.well-known/openid-configuration`). Beyond endpoint URLs and `jwks_uri`, metadata advertises security capabilities so clients know what the server enforces:
+
+- `code_challenge_methods_supported: ["S256"]` — PKCE support.
+- `authorization_response_iss_parameter_supported: true` — RFC 9207 mix-up protection.
+- `pushed_authorization_request_endpoint` & `require_pushed_authorization_requests` — RFC 9126 PAR support.
+- `dpop_signing_alg_values_supported` — RFC 9449 DPoP algorithms.
+
+Just like OIDC Discovery, clients must confirm that the `issuer` field in the JSON document **exactly matches** the issuer URL they queried.
+
+## Protected Resource Metadata (RFC 9728)
+
+Historically, a client had to know out-of-band which authorization server protected an API. [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728.html) lets a resource server publish `/.well-known/oauth-protected-resource` (and point clients to it via `WWW-Authenticate: Bearer resource_metadata="https://library-api.example/.well-known/oauth-protected-resource"` on `401` challenges):
+
+```json
+{
+  "resource": "https://library-api.example",
+  "authorization_servers": ["https://login.example"],
+  "scopes_supported": ["books:read", "books:write"],
+  "bearer_methods_supported": ["header"]
+}
+```
+
+A client can now discover the API’s trusted authorization server from the API itself, then fetch that authorization server’s RFC 8414 metadata to start an OAuth flow cleanly.
+
+## Interoperability profiles
+
+Because OAuth 2.0 is a flexible framework, modern profiles lock down safe defaults:
+
+- **OAuth 2.1 (IETF draft):** Consolidates RFC 6749, PKCE, and RFC 9700 into a single baseline—requiring PKCE for authorization codes, exact redirect URI matching, and removing Implicit and Password grants.
+- **RFC 9068 (`at+jwt`):** Standardizes JWT access token headers (`typ: "at+jwt"`) and claims (`iss`, `sub`, `aud`, `client_id`, `scope`, `jti`) so resource servers can validate tokens from any compliant issuer without confusion against ID tokens.
+- **FAPI 2.0 Security Profile:** Combines Authorization Code + PKCE (`S256`), PAR, RFC 9207 `iss`, and sender-constrained tokens (mTLS or DPoP) for high-stakes financial, healthcare, and open-data ecosystems.
+
+## Check your understanding
+
+A client receives `401 Unauthorized` from `https://library-api.example/v1/saved-books` with `WWW-Authenticate: Bearer resource_metadata="https://library-api.example/.well-known/oauth-protected-resource"`. What does RFC 9728 let the client do next?
+
+<details>
+  <summary>Reveal the answer</summary>
+  Fetch the Protected Resource Metadata document to discover the API’s canonical
+  `resource` identifier, supported scopes, and trusted `authorization_servers`,
+  then query the authorization server’s RFC 8414 metadata to initiate an OAuth
+  flow without hardcoding endpoints.
+</details>

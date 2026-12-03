@@ -1,0 +1,51 @@
+---
+title: Redirect URI validation
+description: Enforce exact redirect URI matching, block open redirectors, and keep authorization codes out of Referer headers.
+track: security
+order: 19
+diagram: sec-redirect-uri-matching
+references:
+  - label: RFC 9700 §4.1 · Insufficient Redirect URI Validation
+    url: https://www.rfc-editor.org/rfc/rfc9700.html#section-4.1
+  - label: RFC 9700 §4.2.4 · Leakage from the OAuth Client
+    url: https://www.rfc-editor.org/rfc/rfc9700.html#section-4.2.4
+  - label: RFC 6749 §4.1.2.1 · Error Response (Do Not Redirect on Invalid URI)
+    url: https://www.rfc-editor.org/rfc/rfc6749.html#section-4.1.2.1
+  - label: RFC 8252 §7.3 · Loopback Interface Redirection
+    url: https://www.rfc-editor.org/rfc/rfc8252.html#section-7.3
+---
+
+An authorization code is only as safe as the destination the authorization server redirects it to. Loose `redirect_uri` checks are one of the most frequently exploited OAuth vulnerabilities.
+
+## Require exact string matching
+
+Per [RFC 9700 §4.1.3](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.1.3), the authorization server must compare the requested `redirect_uri` against the client’s registered URIs using **exact string matching**:
+
+- **No wildcards** such as `https://*.reading.example/callback` (a single compromised or dangling subdomain can steal codes for the whole domain).
+- **No prefix matching** such as `https://reading.example/` (an attacker can point `redirect_uri` to an open redirector or a page that loads third-party scripts/images and leaks the code via `Referer`).
+- **No path normalization tricks** such as `/oauth/callback/../open?next=https://evil.example`.
+
+The sole standard exception is **native desktop/CLI apps** using loopback addresses (`http://127.0.0.1:<port>/callback` or `http://[::1]:<port>/callback`), where [RFC 8252 §7.3](https://www.rfc-editor.org/rfc/rfc8252.html#section-7.3) allows an ephemeral port number while still matching scheme, host, and path exactly.
+
+## Never redirect on an invalid `redirect_uri`
+
+If the `redirect_uri` in an authorization request is missing, malformed, or does not match a registered URI for `client_id`, [RFC 6749 §4.1.2.1](https://www.rfc-editor.org/rfc/rfc6749.html#section-4.1.2.1) requires the authorization server to **display an error directly to the user and stop**. Redirecting an error to an unverified URL turns the authorization server into an open redirector.
+
+## Protect the callback page on the client
+
+Even with exact matching, [RFC 9700 §4.2.4](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.2.4) warns that a callback page carrying `?code=...` can leak the code if it loads external images, fonts, or analytics scripts. Best practice for web clients:
+
+1. Redeem the code on the server in `/oauth/callback` without rendering third-party assets.
+2. Respond with a `303 See Other` redirect to a clean URL (`/saved-books`) with `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
+
+## Check your understanding
+
+A developer registers `https://reading.example/*` as a wildcard redirect URI so preview branches work automatically. Why does RFC 9700 forbid this?
+
+<details>
+  <summary>Reveal the answer</summary>
+  Wildcard or prefix matching lets an attacker target any open redirector,
+  user-generated page, or page with third-party subresources on that origin to
+  capture authorization codes via redirects or `Referer` headers. Register exact
+  callback URIs instead.
+</details>

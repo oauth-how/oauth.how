@@ -1,0 +1,41 @@
+---
+title: Key management and signing-key rotation
+description: Rotate asymmetric signing keys with zero downtime using JWKS, kid headers, and staged publish-sign-retire rollouts.
+track: tokens
+order: 14
+diagram: tokens-key-rotation
+references:
+  - label: RFC 7517 §5 · JSON Web Key Set (JWKS)
+    url: https://www.rfc-editor.org/rfc/rfc7517.html#section-5
+  - label: RFC 8725 §3.10 · Use Appropriate Key Management
+    url: https://www.rfc-editor.org/rfc/rfc8725.html#section-3.10
+  - label: OpenID Connect Core §10.1.1 · Rotation of Asymmetric Signing Keys
+    url: https://openid.net/specs/openid-connect-core-1_0.html#RotateSigKeys
+---
+
+Cryptographic signing keys should never live forever. Routine rotation limits exposure if a private key is ever compromised—and doing it safely requires coordinating the authorization server’s JWKS document with every verifier’s cache.
+
+## Zero-downtime three-phase rotation
+
+Per [OpenID Connect Core §10.1.1](https://openid.net/specs/openid-connect-core-1_0.html#RotateSigKeys), rotate asymmetric signing keys in three distinct stages:
+
+1. **Stage 1 — Publish the new public key (`k2`) alongside `k1`.** Add `k2`’s public JWK to `/jwks.json` while the authorization server is still signing new tokens with `k1`. Wait at least one JWKS cache TTL so verifiers pick up `k2`.
+2. **Stage 2 — Switch signing to `k2` while keeping `k1` published.** New tokens carry `kid: "k2"` in their JWT header. Existing tokens signed with `k1` continue to verify cleanly because `k1`’s public key remains in `/jwks.json`.
+3. **Stage 3 — Retire `k1` after its last token expires.** Once the maximum lifetime of any token signed by `k1` has elapsed, remove `k1` from `/jwks.json` and destroy the old private key.
+
+## Safe verifier caching rules
+
+- **Cache `/jwks.json`** using HTTP `Cache-Control` headers so every API request does not trigger a network call to the authorization server.
+- **Refresh on unknown `kid` with rate limiting:** If a token arrives with an unrecognized `kid`, refresh `/jwks.json` at most once per cooldown window (preventing an attacker from triggering a DoS by sending random `kid` values).
+- **Never trust `jku` or embedded `jwk` headers from untrusted tokens:** Always fetch keys exclusively from the trusted `jwks_uri` discovered for the configured issuer.
+
+## Check your understanding
+
+An authorization server replaces `k1` with `k2` in `/jwks.json` in a single step and immediately removes `k1`. What happens to users who received valid 10-minute access tokens 2 minutes earlier?
+
+<details>
+  <summary>Reveal the answer</summary>
+  Their still-valid tokens signed with `k1` immediately fail signature
+  verification as soon as verifiers refresh `/jwks.json`, causing avoidable 401
+  outages. Always keep `k1` published until every token it signed has expired.
+</details>

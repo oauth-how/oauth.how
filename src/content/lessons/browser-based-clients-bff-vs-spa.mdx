@@ -1,0 +1,57 @@
+---
+title: Threat modeling browser-based (BFF vs SPA) clients
+description: Compare Backend-for-Frontend and pure browser SPA token architectures under XSS threats and OAuth 2.0 browser guidance.
+track: security
+order: 25
+diagram: sec-bff-vs-spa
+references:
+  - label: IETF OAuth 2.0 for Browser-Based Applications (BCP)
+    url: https://datatracker.ietf.org/doc/draft-ietf-oauth-browser-based-apps/
+  - label: RFC 9700 §2.1 & §4.14 · Browser Clients and Refresh Token Protection
+    url: https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14
+  - label: RFC 9449 · OAuth 2.0 Demonstrating Proof of Possession (DPoP)
+    url: https://www.rfc-editor.org/rfc/rfc9449.html
+---
+
+Browser-based apps execute code inside a shared JavaScript runtime alongside third-party dependencies, analytics, and user-rendered content. When threat modeling a browser client, the central question is: **what happens if an attacker achieves Cross-Site Scripting (XSS) in your origin?**
+
+## Backend-for-Frontend (BFF) pattern
+
+In the **BFF** architecture, a small, confidential backend component sits on the same site as the web app and handles every OAuth exchange:
+
+- The BFF performs Authorization Code + PKCE (`S256`) with confidential client authentication at `/token`.
+- Access tokens and refresh tokens live **exclusively on the BFF server** (or encrypted in an `HttpOnly` cookie that JavaScript cannot read).
+- The browser receives only a short-lived, `HttpOnly`, `Secure`, `SameSite=Lax` (or `Strict`) session cookie and calls API endpoints proxied through the BFF.
+
+**Under XSS:** An attacker running JavaScript in Mina’s tab can still invoke BFF endpoints _while that tab is open_, but **cannot read or exfiltrate** OAuth access or refresh tokens to replay later from another machine. Because the BFF is a confidential client, it can also use client authentication, PAR, and mTLS.
+
+## Pure browser SPA (public client)
+
+When an application has no backend at all (a static SPA talking directly to APIs), the browser itself is a **public OAuth client**:
+
+- It cannot hold a client secret and must use **Authorization Code + PKCE (`S256`)**.
+- **Never store tokens in `localStorage` or `sessionStorage`**—any script on the origin can read them synchronously and exfiltrate them permanently. Prefer keeping short-lived access tokens in JavaScript memory (or isolated inside a Service Worker / Web Worker).
+- Per [RFC 9700 §4.14.2](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14.2), any refresh tokens issued to a browser SPA must be **sender-constrained (for example, DPoP with non-extractable Web Crypto keys)** or **rotated with reuse detection**.
+- Pair the SPA with a strict `Content-Security-Policy` (`script-src` without `'unsafe-inline'`, trusted subresource integrity, minimal third-party scripts).
+
+## Choosing between BFF and pure SPA
+
+| Dimension               | Backend-for-Frontend (BFF)                        | Pure browser SPA                          |
+| ----------------------- | ------------------------------------------------- | ----------------------------------------- |
+| Client type             | Confidential (authenticates at `/token`)          | Public (no client secret)                 |
+| Token location          | Server-side only; browser holds `HttpOnly` cookie | Browser JS memory / Worker                |
+| XSS token exfiltration  | Blocked (tokens unreadable by JS)                 | Possible unless sender-constrained (DPoP) |
+| Infrastructure required | Lightweight backend / edge worker                 | Static hosting only                       |
+
+## Check your understanding
+
+A single-page app stores Mina’s OAuth refresh token in `localStorage` so she stays signed in across page reloads. What is the main risk if a third-party dependency introduces an XSS bug?
+
+<details>
+  <summary>Reveal the answer</summary>
+  Any JavaScript executing in the origin can read `localStorage` and exfiltrate
+  the refresh token to an attacker’s server, granting persistent API access even
+  after Mina closes her browser. Use a BFF with `HttpOnly` session cookies when
+  possible, or keep tokens out of `localStorage` and use short lifetimes with
+  DPoP or refresh token rotation.
+</details>

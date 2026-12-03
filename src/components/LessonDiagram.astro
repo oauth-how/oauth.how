@@ -86,6 +86,145 @@ const meta: Record<
     caption:
       "Bind every access token to a single intended resource server (aud) and minimal scopes so a compromised or unintended API cannot replay the token elsewhere.",
   },
+  "sec-csrf-and-pkce": {
+    heading: "Two front-channel attacks and how state + PKCE stop them",
+    tag: "RFC 9700 §2.1",
+    title:
+      "How state prevents callback CSRF and PKCE prevents code interception",
+    desc: "In callback CSRF, an attacker injects their own code into Mina's browser; the client rejects it because state does not match her transaction cookie. In code interception, an attacker steals a code and calls /token; the authorization server returns 400 invalid_grant because the attacker lacks the PKCE code_verifier.",
+    caption:
+      "Session-bound state correlates the callback to the initiating browser, while PKCE (S256) ensures a stolen authorization code cannot be redeemed without the client’s secret verifier.",
+  },
+  "sec-redirect-uri-matching": {
+    heading: "Exact string matching on redirect URIs",
+    tag: "RFC 9700 §4.1.3",
+    title: "Authorization server exact redirect URI matching rules",
+    desc: "Given the registered redirect URI https://reading.example/oauth/callback, only an exact string match is allowed. Subpath traversal and wildcard subdomains are rejected without redirecting the browser.",
+    caption:
+      "Never allow wildcard or prefix matching on redirect URIs, and never redirect the browser to an unverified URI—even to report an error.",
+  },
+  "sec-refresh-token-rotation": {
+    heading: "Refresh token rotation and reuse detection",
+    tag: "RFC 9700 §4.14.2",
+    title: "Normal refresh token rotation versus reuse detection after theft",
+    desc: "Normal use exchanges RT1 for AT2 and RT2 while marking RT1 spent. If an attacker later replays the stolen RT1 at /token, the authorization server detects reuse of a spent token and revokes the entire token family including RT2.",
+    caption:
+      "Rotating refresh tokens on every use turns silent replay into a detectable event so the authorization server can revoke the compromised grant family.",
+  },
+  "sec-mixup-and-iss": {
+    heading: "Stopping authorization server mix-up with RFC 9207",
+    tag: "RFC 9207 · RFC 9700 §4.4",
+    title: "Verifying the callback iss parameter against the expected issuer",
+    desc: "Before redirecting, a multi-issuer client records the expected issuer https://login.example. When the callback arrives with code, state, and iss, the client checks that callback.iss matches expected_iss before sending the code to /token, preventing mix-up to an attacker server.",
+    caption:
+      "Multi-issuer clients should verify the RFC 9207 iss callback parameter (or use distinct redirect URIs per issuer) so a code from one provider is never redeemed at another.",
+  },
+  "sec-deprecated-vs-modern": {
+    heading: "Legacy OAuth patterns to retire and their replacements",
+    tag: "RFC 9700 §2.1 & §2.4",
+    title:
+      "Deprecated and discouraged OAuth flows mapped to modern replacements",
+    desc: "Implicit grant (response_type=token), Resource Owner Password Credentials (grant_type=password), access tokens in query strings, and plain PKCE are deprecated or discouraged. Replace them with Authorization Code + PKCE (S256), Device Authorization Grant where appropriate, and Authorization: Bearer headers.",
+    caption:
+      "RFC 9700 retires legacy flows that expose tokens or passwords in the wrong channel—standardize on Authorization Code + PKCE (S256) and Bearer headers.",
+  },
+  "sec-clickjacking-frame-ancestors": {
+    heading: "Blocking hidden-iframe consent attacks",
+    tag: "RFC 9700 §4.16",
+    title: "How CSP frame-ancestors blocks OAuth consent clickjacking",
+    desc: "An attacker page attempts to embed login.example/authorize inside a hidden iframe over a decoy button. Because the authorization server responds with Content-Security-Policy: frame-ancestors 'none' and X-Frame-Options: DENY, the browser refuses to render the iframe.",
+    caption:
+      "Send Content-Security-Policy: frame-ancestors 'none' (and X-Frame-Options: DENY as fallback) on sign-in and consent pages so approvals happen only in a visible top-level tab.",
+  },
+  "sec-par-integrity": {
+    heading: "Locking authorization parameters on the back channel",
+    tag: "RFC 9126 (PAR)",
+    title:
+      "Pushed Authorization Requests flow separating parameter upload from browser redirect",
+    desc: "First, the client backend posts scope, redirect_uri, and code_challenge directly to /par with client authentication and receives a short-lived request_uri. Second, the browser visits /authorize carrying only client_id and request_uri so parameters cannot be modified in the URL.",
+    caption:
+      "With PAR, the browser only transports an opaque request_uri reference—parameters are authenticated by the client and stored server-side before the redirect.",
+  },
+  "sec-bff-vs-spa": {
+    heading: "Where OAuth tokens live in browser-based apps",
+    tag: "BFF vs SPA",
+    title:
+      "Comparison of Backend-for-Frontend and pure browser SPA token architectures",
+    desc: "In the Backend-for-Frontend pattern, the browser holds only an HttpOnly session cookie while the BFF backend stores access and refresh tokens and calls APIs. In a pure SPA, JavaScript holds the tokens directly, increasing XSS exposure and requiring strict CSP plus DPoP or refresh token rotation.",
+    caption:
+      "Keeping OAuth tokens on a Backend-for-Frontend limits XSS token exfiltration; when a pure SPA is required, combine short lifetimes, in-memory storage, strict CSP, and DPoP or rotation.",
+  },
+  "adv-exchange-dpop-mtls": {
+    heading: "Downstream token exchange and sender-constrained tokens",
+    tag: "RFC 8693 · 9449 · 8705",
+    title:
+      "OAuth Token Exchange for downstream APIs alongside DPoP and mTLS sender-constraining",
+    desc: "In Token Exchange (RFC 8693), the Library API exchanges Mina's incoming access token at /token for a narrower token whose audience is recommendations-api.example and whose act claim records delegation. DPoP (RFC 9449) binds tokens to a client key thumbprint cnf.jkt, while mTLS (RFC 8705) binds tokens to a client TLS certificate thumbprint cnf.x5t#S256.",
+    caption:
+      "Exchange tokens at service boundaries to narrow audience and scopes, and bind high-value tokens to a client key (DPoP) or TLS certificate (mTLS) so stolen tokens cannot be replayed.",
+  },
+  "adv-federation-multitenancy": {
+    heading: "Federating external identity providers with tenant isolation",
+    tag: "Multi-tenant & federation",
+    title:
+      "How a multi-tenant broker federates external IdPs and enforces tenant isolation",
+    desc: "Two external organization IdPs (North Branch and City University) federate through a multi-tenant broker that normalizes identities, assigns an explicit tenant_id, and enforces issuer isolation. The API keys records by (iss, sub) and tenant_id to block cross-tenant access.",
+    caption:
+      "Always pair (iss, sub) with an explicit tenant boundary on every API authorization check so federated users from one organization can never access another tenant’s data.",
+  },
+  "adv-metadata-interop": {
+    heading:
+      "Dynamic discovery across protected resources and authorization servers",
+    tag: "RFC 8414 · RFC 9728",
+    title:
+      "How clients discover API protection metadata and authorization server capabilities",
+    desc: "A client fetches /.well-known/oauth-protected-resource (RFC 9728) from the API to learn which authorization servers and scopes protect it, then fetches /.well-known/oauth-authorization-server (RFC 8414) from the authorization server to discover endpoints, JWKS, PKCE S256, PAR, DPoP, and RFC 9207 iss support.",
+    caption:
+      "Standardized metadata documents and interoperability profiles (OAuth 2.1, RFC 9068, FAPI 2.0) let clients and servers negotiate strong security defaults without custom glue.",
+  },
+  "oauth-refresh-lifecycle": {
+    heading: "Renewing short-lived access tokens and ending grants",
+    tag: "RFC 6749 §6 · RFC 7009",
+    title:
+      "Access token expiry, refresh exchange, and grant revocation lifecycle",
+    desc: "Reading List uses a short-lived access token (10 minutes) at the Library API. When it expires, Reading List posts its refresh token to /token to receive a new access token and rotated refresh token. When Mina disconnects, Reading List calls POST /revoke to end the grant immediately.",
+    caption:
+      "Short access token lifetimes limit bearer exposure while refresh tokens keep Mina signed in seamlessly until she disconnects or the grant is revoked.",
+  },
+  "oauth-endpoints-consent": {
+    heading: "Front-channel interaction vs back-channel token exchange",
+    tag: "RFC 6749 §3",
+    title:
+      "Separation of authorize, callback, and token endpoints across channels",
+    desc: "The browser visits /authorize for sign-in and consent, then delivers either code+state or error=access_denied to the client's /oauth/callback. Client secrets, PKCE verifiers, and tokens travel exclusively over the direct TLS back channel to /token.",
+    caption:
+      "Keep interactive sign-in and consent on the browser front channel and confine client secrets, verifiers, and tokens to the direct TLS back channel.",
+  },
+  "tokens-jws-vs-jwe": {
+    heading: "JWS (signed) vs JWE (encrypted)",
+    tag: "RFC 7515 · RFC 7516",
+    title:
+      "Comparison of JWS three-part signed tokens and JWE five-part encrypted tokens",
+    desc: "JWS consists of header, payload, and signature; claims are Base64url-readable and protected for integrity and authenticity. JWE consists of header, encrypted key, IV, ciphertext, and auth tag; claims are encrypted for confidentiality and readable only by the intended recipient.",
+    caption:
+      "Use JWS for verifiable claims anyone may inspect and JWE (or nested JWS-inside-JWE) when claims themselves must remain confidential.",
+  },
+  "tokens-introspection-revocation": {
+    heading: "Checking live state and revoking active grants",
+    tag: "RFC 7662 · RFC 7009",
+    title: "How APIs introspect token state and clients revoke grants",
+    desc: "A resource server posts an opaque or high-risk token to /introspect to learn active: true/false and metadata. A client posts a refresh token to /revoke when disconnecting so the authorization server marks the grant inactive immediately.",
+    caption:
+      "Local JWT validation cannot observe early revocation—pair short lifetimes with /revoke on disconnect and /introspect whenever immediate revocation is required.",
+  },
+  "tokens-key-rotation": {
+    heading: "Three-stage zero-downtime signing-key rotation",
+    tag: "RFC 7517 · OIDC §10.1.1",
+    title: "Staged publish, switch, and retire phases for JWKS key rotation",
+    desc: "Stage 1 publishes new key k2 in /jwks.json while still signing with k1. Stage 2 switches signing to k2 while keeping k1 published for in-flight tokens. Stage 3 removes k1 only after all tokens signed by k1 have expired.",
+    caption:
+      "Publish before signing, and keep the previous public key in /jwks.json until every token signed with it has expired.",
+  },
 };
 
 const info = meta[id];
@@ -1391,6 +1530,1947 @@ const descId = `diagram-${id}-desc`;
         </text>
         <text class="dg-sub" x="392" y="206">
           Blocks cross-API replay even with a valid signature
+        </text>
+      </svg>
+    )}
+
+    {id === "sec-csrf-and-pkce" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 256"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+        <defs>
+          <marker
+            id="sc-arrow-req"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-req" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+          <marker
+            id="sc-arrow-res"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-res" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+        </defs>
+
+        <rect class="dg-box-res" x="16" y="18" width="212" height="98" rx="6" />
+        <text class="dg-kicker-res" x="30" y="40">
+          ATTACK 1 · CALLBACK CSRF
+        </text>
+        <text class="dg-title" x="30" y="63">
+          Injected callback link
+        </text>
+        <text class="dg-mono" x="30" y="84">
+          /callback?code=attacker
+        </text>
+        <text class="dg-sub" x="30" y="103">
+          Sent to Mina’s browser
+        </text>
+
+        <path
+          class="dg-line-res dg-dashed"
+          d="M228 67H272"
+          marker-end="url(#sc-arrow-res)"
+        />
+
+        <rect
+          class="dg-box-req"
+          x="276"
+          y="18"
+          width="428"
+          height="98"
+          rx="6"
+        />
+        <text class="dg-kicker-req" x="292" y="40">
+          DEFENSE · STATE COOKIE + PKCE BINDING
+        </text>
+        <text class="dg-title" x="292" y="64">
+          Client checks state against pending browser cookie
+        </text>
+        <text class="dg-sub" x="292" y="85">
+          No matching pending transaction (or verifier mismatch at /token)
+        </text>
+        <text class="dg-mono-req" x="292" y="104">
+          Result: Callback rejected before linking attacker’s account
+        </text>
+
+        <rect
+          class="dg-box-res"
+          x="16"
+          y="138"
+          width="212"
+          height="98"
+          rx="6"
+        />
+        <text class="dg-kicker-res" x="30" y="160">
+          ATTACK 2 · INTERCEPTION
+        </text>
+        <text class="dg-title" x="30" y="183">
+          Stolen authorization code
+        </text>
+        <text class="dg-mono" x="30" y="204">
+          POST /token (code only)
+        </text>
+        <text class="dg-sub" x="30" y="223">
+          Attacker has no verifier
+        </text>
+
+        <path
+          class="dg-line-res dg-dashed"
+          d="M228 187H272"
+          marker-end="url(#sc-arrow-res)"
+        />
+
+        <rect
+          class="dg-box-req"
+          x="276"
+          y="138"
+          width="428"
+          height="98"
+          rx="6"
+        />
+        <text class="dg-kicker-req" x="292" y="160">
+          DEFENSE · PKCE S256 (RFC 7636)
+        </text>
+        <text class="dg-title" x="292" y="184">
+          AS checks BASE64URL(SHA256(verifier)) == challenge
+        </text>
+        <text class="dg-sub" x="292" y="205">
+          Missing or wrong code_verifier fails cryptographic binding
+        </text>
+        <text class="dg-mono-req" x="292" y="224">
+          Result: 400 invalid_grant · no access token issued
+        </text>
+      </svg>
+    )}
+
+    {id === "sec-redirect-uri-matching" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 250"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+        <defs>
+          <marker
+            id="ru-arrow-req"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-req" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+          <marker
+            id="ru-arrow-res"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-res" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+        </defs>
+
+        <rect class="dg-box" x="16" y="64" width="234" height="122" rx="6" />
+        <text class="dg-kicker-req" x="30" y="90">
+          REGISTERED REDIRECT URI
+        </text>
+        <text class="dg-title" x="30" y="114">
+          Client: reading-list
+        </text>
+        <rect class="dg-pill" x="28" y="128" width="210" height="44" rx="4" />
+        <text class="dg-mono" x="36" y="146">
+          https://reading.example
+        </text>
+        <text class="dg-mono-req" x="36" y="163">
+          /oauth/callback
+        </text>
+
+        <path
+          class="dg-line-req"
+          d="M250 100H278V50H310"
+          marker-end="url(#ru-arrow-req)"
+        />
+        <path
+          class="dg-line-res dg-dashed"
+          d="M250 125H310"
+          marker-end="url(#ru-arrow-res)"
+        />
+        <path
+          class="dg-line-res dg-dashed"
+          d="M250 150H278V200H310"
+          marker-end="url(#ru-arrow-res)"
+        />
+
+        <rect
+          class="dg-box-req"
+          x="314"
+          y="20"
+          width="390"
+          height="60"
+          rx="6"
+        />
+        <text class="dg-mono-req" x="330" y="43">
+          https://reading.example/oauth/callback
+        </text>
+        <text class="dg-sub" x="330" y="64">
+          Exact byte-for-byte match → Allowed
+        </text>
+
+        <rect
+          class="dg-box-res"
+          x="314"
+          y="95"
+          width="390"
+          height="60"
+          rx="6"
+        />
+        <text class="dg-mono-res" x="330" y="118">
+          https://reading.example/oauth/callback/../open
+        </text>
+        <text class="dg-sub" x="330" y="139">
+          Path traversal / open redirector → Rejected (no redirect)
+        </text>
+
+        <rect
+          class="dg-box-res"
+          x="314"
+          y="170"
+          width="390"
+          height="60"
+          rx="6"
+        />
+        <text class="dg-mono-res" x="330" y="193">
+          https://evil.reading.example/oauth/callback
+        </text>
+        <text class="dg-sub" x="330" y="214">
+          Subdomain / wildcard mismatch → Rejected (no redirect)
+        </text>
+      </svg>
+    )}
+
+    {id === "sec-refresh-token-rotation" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 250"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+        <defs>
+          <marker
+            id="rt-arrow-req"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-req" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+          <marker
+            id="rt-arrow-res"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-res" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+        </defs>
+
+        <rect class="dg-box-req" x="16" y="20" width="208" height="92" rx="6" />
+        <text class="dg-kicker-req" x="30" y="42">
+          1 · NORMAL ROTATION
+        </text>
+        <text class="dg-title" x="30" y="66">
+          Client uses RT1
+        </text>
+        <text class="dg-mono-req" x="30" y="88">
+          POST /token (RT1)
+        </text>
+        <text class="dg-sub" x="30" y="104">
+          Legitimate refresh
+        </text>
+
+        <path
+          class="dg-line-req"
+          d="M224 66H268"
+          marker-end="url(#rt-arrow-req)"
+        />
+
+        <rect class="dg-box" x="272" y="20" width="432" height="92" rx="6" />
+        <text class="dg-kicker-req" x="288" y="42">
+          AUTHORIZATION SERVER
+        </text>
+        <text class="dg-title" x="288" y="66">
+          Marks RT1 spent · issues new AT2 + RT2
+        </text>
+        <rect class="dg-pill" x="288" y="76" width="126" height="24" rx="4" />
+        <text class="dg-mono" x="351" y="92" text-anchor="middle">
+          RT1 = spent
+        </text>
+        <rect
+          class="dg-pill-req"
+          x="426"
+          y="76"
+          width="156"
+          height="24"
+          rx="4"
+        />
+        <text class="dg-mono-req" x="504" y="92" text-anchor="middle">
+          AT2 + RT2 active
+        </text>
+
+        <rect
+          class="dg-box-res"
+          x="16"
+          y="138"
+          width="208"
+          height="92"
+          rx="6"
+        />
+        <text class="dg-kicker-res" x="30" y="160">
+          2 · STOLEN REPLAY
+        </text>
+        <text class="dg-title" x="30" y="184">
+          Attacker replays RT1
+        </text>
+        <text class="dg-mono-res" x="30" y="206">
+          POST /token (RT1)
+        </text>
+        <text class="dg-sub" x="30" y="222">
+          Already marked spent
+        </text>
+
+        <path
+          class="dg-line-res dg-dashed"
+          d="M224 184H268"
+          marker-end="url(#rt-arrow-res)"
+        />
+
+        <rect
+          class="dg-box-res"
+          x="272"
+          y="138"
+          width="432"
+          height="92"
+          rx="6"
+        />
+        <text class="dg-kicker-res" x="288" y="160">
+          REUSE DETECTED · REVOKE FAMILY
+        </text>
+        <text class="dg-title" x="288" y="184">
+          Returns 400 invalid_grant &amp; revokes RT2 + grant
+        </text>
+        <text class="dg-sub" x="288" y="208">
+          Both attacker and compromised session lose refresh access immediately
+        </text>
+      </svg>
+    )}
+
+    {id === "sec-mixup-and-iss" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 250"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+        <defs>
+          <marker
+            id="mi-arrow-req"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-req" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+          <marker
+            id="mi-arrow-res"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-res" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+        </defs>
+
+        <rect class="dg-box" x="16" y="20" width="224" height="92" rx="6" />
+        <text class="dg-kicker-req" x="30" y="42">
+          1 · SAVED TRANSACTION
+        </text>
+        <text class="dg-title" x="30" y="65">
+          Multi-issuer client
+        </text>
+        <text class="dg-mono" x="30" y="86">
+          expected_iss:
+        </text>
+        <text class="dg-mono-req" x="30" y="102">
+          https://login.example
+        </text>
+
+        <rect
+          class="dg-box-req"
+          x="16"
+          y="138"
+          width="224"
+          height="92"
+          rx="6"
+        />
+        <text class="dg-kicker-req" x="30" y="160">
+          2 · CALLBACK (RFC 9207)
+        </text>
+        <text class="dg-mono" x="30" y="182">
+          code=demo_ac_6GKo
+        </text>
+        <text class="dg-mono" x="30" y="199">
+          state=cUsDG5DE726V
+        </text>
+        <text class="dg-mono-req" x="30" y="216">
+          iss=https://login.example
+        </text>
+
+        <path class="dg-line-req" d="M240 66H268V110H292" />
+        <path
+          class="dg-line-req"
+          d="M240 184H268V140H292"
+          marker-end="url(#mi-arrow-req)"
+        />
+
+        <rect
+          class="dg-box-req"
+          x="296"
+          y="64"
+          width="178"
+          height="122"
+          rx="6"
+        />
+        <text class="dg-kicker-req" x="385" y="92" text-anchor="middle">
+          CLIENT CHECK
+        </text>
+        <text class="dg-title" x="385" y="118" text-anchor="middle">
+          iss matches?
+        </text>
+        <text class="dg-mono" x="385" y="143" text-anchor="middle">
+          callback.iss ===
+        </text>
+        <text class="dg-mono" x="385" y="162" text-anchor="middle">
+          expected_iss
+        </text>
+
+        <path
+          class="dg-line-req"
+          d="M474 102H496V64H516"
+          marker-end="url(#mi-arrow-req)"
+        />
+        <path
+          class="dg-line-res dg-dashed"
+          d="M474 148H496V186H516"
+          marker-end="url(#mi-arrow-res)"
+        />
+
+        <rect
+          class="dg-pill-req"
+          x="520"
+          y="28"
+          width="184"
+          height="72"
+          rx="6"
+        />
+        <text class="dg-title" x="534" y="54">
+          Match → Redeem
+        </text>
+        <text class="dg-sub" x="534" y="76">
+          POST /token at login.example
+        </text>
+
+        <rect
+          class="dg-pill-res"
+          x="520"
+          y="150"
+          width="184"
+          height="72"
+          rx="6"
+        />
+        <text class="dg-title" x="534" y="176">
+          Mismatch → Abort
+        </text>
+        <text class="dg-sub" x="534" y="198">
+          Code never sent to attacker
+        </text>
+      </svg>
+    )}
+
+    {id === "sec-deprecated-vs-modern" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 264"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+        <defs>
+          <marker
+            id="dm-arrow-req"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-req" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+        </defs>
+
+        <text class="dg-kicker-res" x="18" y="30">
+          DO NOT USE (DEPRECATED / DISCOURAGED)
+        </text>
+        <text class="dg-kicker-req" x="394" y="30">
+          USE INSTEAD (RFC 9700)
+        </text>
+
+        <rect
+          class="dg-pill-res"
+          x="16"
+          y="42"
+          width="318"
+          height="44"
+          rx="6"
+        />
+        <text class="dg-title" x="30" y="61">
+          Implicit grant (response_type=token)
+        </text>
+        <text class="dg-sub" x="30" y="78">
+          Leaks access tokens in URL fragments
+        </text>
+        <path
+          class="dg-line-req"
+          d="M334 64H388"
+          marker-end="url(#dm-arrow-req)"
+        />
+        <rect
+          class="dg-pill-req"
+          x="392"
+          y="42"
+          width="312"
+          height="44"
+          rx="6"
+        />
+        <text class="dg-title" x="406" y="61">
+          Authorization Code + PKCE (S256)
+        </text>
+        <text class="dg-sub" x="406" y="78">
+          Tokens stay off browser URLs &amp; history
+        </text>
+
+        <rect
+          class="dg-pill-res"
+          x="16"
+          y="98"
+          width="318"
+          height="44"
+          rx="6"
+        />
+        <text class="dg-title" x="30" y="117">
+          Password grant (grant_type=password)
+        </text>
+        <text class="dg-sub" x="30" y="134">
+          Exposes credentials; breaks MFA &amp; passkeys
+        </text>
+        <path
+          class="dg-line-req"
+          d="M334 120H388"
+          marker-end="url(#dm-arrow-req)"
+        />
+        <rect
+          class="dg-pill-req"
+          x="392"
+          y="98"
+          width="312"
+          height="44"
+          rx="6"
+        />
+        <text class="dg-title" x="406" y="117">
+          Auth Code + PKCE or Device Grant
+        </text>
+        <text class="dg-sub" x="406" y="134">
+          Credentials stay at the authorization server
+        </text>
+
+        <rect
+          class="dg-pill-res"
+          x="16"
+          y="154"
+          width="318"
+          height="44"
+          rx="6"
+        />
+        <text class="dg-title" x="30" y="173">
+          ?access_token=... in URI query
+        </text>
+        <text class="dg-sub" x="30" y="190">
+          Logged by proxies, CDNs, and Referer headers
+        </text>
+        <path
+          class="dg-line-req"
+          d="M334 176H388"
+          marker-end="url(#dm-arrow-req)"
+        />
+        <rect
+          class="dg-pill-req"
+          x="392"
+          y="154"
+          width="312"
+          height="44"
+          rx="6"
+        />
+        <text class="dg-title" x="406" y="173">
+          Authorization: Bearer header
+        </text>
+        <text class="dg-sub" x="406" y="190">
+          Keeps bearer credentials out of URLs
+        </text>
+
+        <rect
+          class="dg-pill-res"
+          x="16"
+          y="210"
+          width="318"
+          height="44"
+          rx="6"
+        />
+        <text class="dg-title" x="30" y="229">
+          PKCE code_challenge_method=plain
+        </text>
+        <text class="dg-sub" x="30" y="246">
+          Sends raw verifier in the authorization URL
+        </text>
+        <path
+          class="dg-line-req"
+          d="M334 232H388"
+          marker-end="url(#dm-arrow-req)"
+        />
+        <rect
+          class="dg-pill-req"
+          x="392"
+          y="210"
+          width="312"
+          height="44"
+          rx="6"
+        />
+        <text class="dg-title" x="406" y="229">
+          PKCE code_challenge_method=S256
+        </text>
+        <text class="dg-sub" x="406" y="246">
+          One-way SHA-256 digest of the verifier
+        </text>
+      </svg>
+    )}
+
+    {id === "sec-clickjacking-frame-ancestors" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 244"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+        <defs>
+          <marker
+            id="cj-arrow-req"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-req" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+          <marker
+            id="cj-arrow-res"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-res" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+        </defs>
+
+        <rect
+          class="dg-box-res"
+          x="16"
+          y="24"
+          width="214"
+          height="196"
+          rx="6"
+        />
+        <text class="dg-kicker-res" x="30" y="48">
+          ATTACKER PAGE
+        </text>
+        <text class="dg-title" x="30" y="72">
+          evil.example
+        </text>
+        <rect
+          class="dg-pill-res"
+          x="30"
+          y="88"
+          width="186"
+          height="54"
+          rx="4"
+        />
+        <text class="dg-mono-res" x="40" y="108">
+          &lt;iframe opacity: 0&gt;
+        </text>
+        <text class="dg-sub" x="40" y="128">
+          login.example/authorize
+        </text>
+        <rect class="dg-pill" x="30" y="154" width="186" height="48" rx="4" />
+        <text class="dg-title" x="123" y="175" text-anchor="middle">
+          Decoy button
+        </text>
+        <text class="dg-sub" x="123" y="193" text-anchor="middle">
+          Aligned under “Approve”
+        </text>
+
+        <path
+          class="dg-line-res dg-dashed"
+          d="M230 122H268"
+          marker-end="url(#cj-arrow-res)"
+        />
+
+        <rect class="dg-box" x="272" y="42" width="196" height="160" rx="6" />
+        <text class="dg-kicker-req" x="286" y="68">
+          AS RESPONSE HEADERS
+        </text>
+        <rect
+          class="dg-pill-req"
+          x="286"
+          y="82"
+          width="168"
+          height="46"
+          rx="4"
+        />
+        <text class="dg-mono-req" x="294" y="101">
+          Content-Security-Policy:
+        </text>
+        <text class="dg-mono-req" x="294" y="118">
+          frame-ancestors 'none'
+        </text>
+        <rect class="dg-pill" x="286" y="140" width="168" height="44" rx="4" />
+        <text class="dg-mono" x="294" y="159">
+          X-Frame-Options:
+        </text>
+        <text class="dg-mono" x="294" y="175">
+          DENY (legacy fallback)
+        </text>
+
+        <path
+          class="dg-line-req"
+          d="M468 122H506"
+          marker-end="url(#cj-arrow-req)"
+        />
+
+        <rect
+          class="dg-box-req"
+          x="510"
+          y="42"
+          width="194"
+          height="160"
+          rx="6"
+        />
+        <text class="dg-kicker-req" x="524" y="68">
+          BROWSER ENFORCEMENT
+        </text>
+        <text class="dg-title" x="524" y="96">
+          Iframe blocked
+        </text>
+        <text class="dg-sub" x="524" y="120">
+          Browser refuses to render
+        </text>
+        <text class="dg-sub" x="524" y="138">
+          /authorize inside any frame
+        </text>
+        <text class="dg-mono-req" x="524" y="172">
+          Consent stays top-level
+        </text>
+      </svg>
+    )}
+
+    {id === "sec-par-integrity" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 252"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+        <defs>
+          <marker
+            id="par-arrow-req"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-req" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+          <marker
+            id="par-arrow-res"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-res" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+        </defs>
+
+        <rect class="dg-box-req" x="16" y="20" width="212" height="96" rx="6" />
+        <text class="dg-kicker-req" x="30" y="42">
+          1 · BACK CHANNEL (TLS)
+        </text>
+        <text class="dg-title" x="30" y="65">
+          Client → POST /par
+        </text>
+        <text class="dg-mono-req" x="30" y="86">
+          scope, redirect_uri,
+        </text>
+        <text class="dg-mono-req" x="30" y="102">
+          code_challenge + auth
+        </text>
+
+        <path
+          class="dg-line-req"
+          d="M228 68H268"
+          marker-end="url(#par-arrow-req)"
+        />
+
+        <rect class="dg-box" x="272" y="20" width="432" height="96" rx="6" />
+        <text class="dg-kicker-req" x="288" y="42">
+          AUTHORIZATION SERVER · 201 CREATED
+        </text>
+        <text class="dg-title" x="288" y="66">
+          Validates client &amp; stores parameters server-side
+        </text>
+        <rect
+          class="dg-pill-req"
+          x="288"
+          y="78"
+          width="398"
+          height="26"
+          rx="4"
+        />
+        <text class="dg-mono-req" x="298" y="95">
+          urn:ietf:params:oauth:request_uri:6esc... · exp 60s
+        </text>
+
+        <rect
+          class="dg-box-res"
+          x="16"
+          y="138"
+          width="212"
+          height="94"
+          rx="6"
+        />
+        <text class="dg-kicker-res" x="30" y="160">
+          2 · FRONT CHANNEL
+        </text>
+        <text class="dg-title" x="30" y="183">
+          Browser → /authorize
+        </text>
+        <text class="dg-mono" x="30" y="204">
+          client_id=reading-list
+        </text>
+        <text class="dg-mono-res" x="30" y="220">
+          request_uri=urn:...
+        </text>
+
+        <path
+          class="dg-line-res dg-dashed"
+          d="M228 185H268"
+          marker-end="url(#par-arrow-res)"
+        />
+
+        <rect
+          class="dg-box-req"
+          x="272"
+          y="138"
+          width="432"
+          height="94"
+          rx="6"
+        />
+        <text class="dg-kicker-req" x="288" y="160">
+          REQUEST INTEGRITY GUARANTEED
+        </text>
+        <text class="dg-title" x="288" y="184">
+          Browser never sees or modifies scope or PKCE challenge
+        </text>
+        <text class="dg-sub" x="288" y="208">
+          Eliminates URL length limits and front-channel parameter tampering
+        </text>
+      </svg>
+    )}
+
+    {id === "sec-bff-vs-spa" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 254"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+
+        <rect
+          class="dg-box-req"
+          x="16"
+          y="18"
+          width="332"
+          height="218"
+          rx="6"
+        />
+        <text class="dg-kicker-req" x="34" y="42">
+          BACKEND-FOR-FRONTEND (RECOMMENDED)
+        </text>
+        <rect class="dg-pill" x="34" y="56" width="84" height="36" rx="4" />
+        <text class="dg-title" x="76" y="73" text-anchor="middle">
+          Browser
+        </text>
+        <text class="dg-mono" x="76" y="87" text-anchor="middle">
+          cookie
+        </text>
+        <text class="dg-mono-req" x="130" y="79" text-anchor="middle">
+          ↔
+        </text>
+        <rect
+          class="dg-pill-req"
+          x="142"
+          y="56"
+          width="100"
+          height="36"
+          rx="4"
+        />
+        <text class="dg-title" x="192" y="73" text-anchor="middle">
+          BFF server
+        </text>
+        <text class="dg-mono-req" x="192" y="87" text-anchor="middle">
+          AT + RT
+        </text>
+        <text class="dg-mono-req" x="254" y="79" text-anchor="middle">
+          →
+        </text>
+        <rect class="dg-pill" x="266" y="56" width="64" height="36" rx="4" />
+        <text class="dg-title" x="298" y="79" text-anchor="middle">
+          API
+        </text>
+        <line class="dg-divider" x1="34" y1="110" x2="330" y2="110" />
+        <text class="dg-title" x="34" y="134">
+          Tokens stay off the browser
+        </text>
+        <text class="dg-sub" x="34" y="156">
+          HttpOnly, Secure, SameSite session cookie
+        </text>
+        <text class="dg-sub" x="34" y="177">
+          Confidential client auth at /token
+        </text>
+        <text class="dg-mono-req" x="34" y="210">
+          XSS cannot export refresh tokens
+        </text>
+
+        <rect
+          class="dg-box-res"
+          x="372"
+          y="18"
+          width="332"
+          height="218"
+          rx="6"
+        />
+        <text class="dg-kicker-res" x="390" y="42">
+          PURE BROWSER SPA (PUBLIC CLIENT)
+        </text>
+        <rect
+          class="dg-pill-res"
+          x="390"
+          y="56"
+          width="174"
+          height="36"
+          rx="4"
+        />
+        <text class="dg-title" x="477" y="73" text-anchor="middle">
+          Browser JavaScript
+        </text>
+        <text class="dg-mono-res" x="477" y="87" text-anchor="middle">
+          holds AT + RT in memory
+        </text>
+        <text class="dg-mono-res" x="578" y="79" text-anchor="middle">
+          →
+        </text>
+        <rect class="dg-pill" x="592" y="56" width="94" height="36" rx="4" />
+        <text class="dg-title" x="639" y="79" text-anchor="middle">
+          API
+        </text>
+        <line class="dg-divider" x1="390" y1="110" x2="686" y2="110" />
+        <text class="dg-title" x="390" y="134">
+          Higher XSS exposure surface
+        </text>
+        <text class="dg-sub" x="390" y="156">
+          Avoid localStorage; enforce strict CSP
+        </text>
+        <text class="dg-sub" x="390" y="177">
+          Require PKCE + DPoP or RT rotation
+        </text>
+        <text class="dg-mono-res" x="390" y="210">
+          No client secret · short AT lifetimes
+        </text>
+      </svg>
+    )}
+
+    {id === "adv-exchange-dpop-mtls" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 256"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+        <defs>
+          <marker
+            id="ae-arrow-req"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-req" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+          <marker
+            id="ae-arrow-res"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-res" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+        </defs>
+
+        <rect class="dg-zone" x="16" y="16" width="688" height="110" rx="8" />
+        <text class="dg-kicker-req" x="30" y="37">
+          TOKEN EXCHANGE (RFC 8693) · NARROW AUDIENCE FOR DOWNSTREAM CALLS
+        </text>
+
+        <rect class="dg-box" x="30" y="48" width="176" height="64" rx="6" />
+        <text class="dg-title" x="118" y="74" text-anchor="middle">
+          Library API
+        </text>
+        <text class="dg-mono" x="118" y="95" text-anchor="middle">
+          aud: library-api
+        </text>
+
+        <path
+          class="dg-line-req"
+          d="M206 80H252"
+          marker-end="url(#ae-arrow-req)"
+        />
+        <text class="dg-label" x="229" y="71" text-anchor="middle">
+          POST
+        </text>
+
+        <rect
+          class="dg-box-req"
+          x="256"
+          y="48"
+          width="196"
+          height="64"
+          rx="6"
+        />
+        <text class="dg-title" x="354" y="74" text-anchor="middle">
+          AS /token (exchange)
+        </text>
+        <text class="dg-mono-req" x="354" y="95" text-anchor="middle">
+          issues aud: recs + act
+        </text>
+
+        <path
+          class="dg-line-res"
+          d="M452 80H498"
+          marker-end="url(#ae-arrow-res)"
+        />
+        <text class="dg-label" x="475" y="71" text-anchor="middle">
+          call
+        </text>
+
+        <rect
+          class="dg-box-res"
+          x="502"
+          y="48"
+          width="188"
+          height="64"
+          rx="6"
+        />
+        <text class="dg-title" x="596" y="74" text-anchor="middle">
+          Recommendations API
+        </text>
+        <text class="dg-mono-res" x="596" y="95" text-anchor="middle">
+          aud: recs · scope: read
+        </text>
+
+        <rect
+          class="dg-box-req"
+          x="16"
+          y="142"
+          width="334"
+          height="98"
+          rx="6"
+        />
+        <text class="dg-kicker-req" x="32" y="165">
+          DPoP (RFC 9449) · APPLICATION LAYER
+        </text>
+        <text class="dg-title" x="32" y="189">
+          Binds token to client key thumbprint (cnf.jkt)
+        </text>
+        <text class="dg-sub" x="32" y="210">
+          Signed DPoP proof JWT per request (htm, htu, ath)
+        </text>
+        <text class="dg-mono-req" x="32" y="229">
+          Works for browser SPAs &amp; native/backend clients
+        </text>
+
+        <rect
+          class="dg-box-res"
+          x="370"
+          y="142"
+          width="334"
+          height="98"
+          rx="6"
+        />
+        <text class="dg-kicker-res" x="386" y="165">
+          mTLS (RFC 8705) · TRANSPORT LAYER
+        </text>
+        <text class="dg-title" x="386" y="189">
+          Binds token to client TLS cert (cnf.x5t#S256)
+        </text>
+        <text class="dg-sub" x="386" y="210">
+          API verifies TLS client cert matches thumbprint
+        </text>
+        <text class="dg-mono-res" x="386" y="229">
+          Ideal for high-assurance backend &amp; FAPI 2.0 APIs
+        </text>
+      </svg>
+    )}
+
+    {id === "adv-federation-multitenancy" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 250"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+        <defs>
+          <marker
+            id="fm-arrow-req"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-req" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+          <marker
+            id="fm-arrow-res"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-res" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+        </defs>
+
+        <rect class="dg-box-req" x="16" y="24" width="194" height="84" rx="6" />
+        <text class="dg-kicker-req" x="30" y="47">
+          TENANT A · EXTERNAL IDP
+        </text>
+        <text class="dg-title" x="30" y="70">
+          North Branch Library
+        </text>
+        <text class="dg-mono" x="30" y="92">
+          OIDC / SAML upstream
+        </text>
+
+        <rect
+          class="dg-box-res"
+          x="16"
+          y="140"
+          width="194"
+          height="84"
+          rx="6"
+        />
+        <text class="dg-kicker-res" x="30" y="163">
+          TENANT B · EXTERNAL IDP
+        </text>
+        <text class="dg-title" x="30" y="186">
+          City University IdP
+        </text>
+        <text class="dg-mono" x="30" y="208">
+          OIDC Federation
+        </text>
+
+        <path class="dg-line-req" d="M210 66H236V108H258" />
+        <path
+          class="dg-line-res"
+          d="M210 182H236V142H258"
+          marker-end="url(#fm-arrow-res)"
+        />
+
+        <rect class="dg-box" x="262" y="54" width="206" height="142" rx="6" />
+        <text class="dg-kicker-req" x="365" y="80" text-anchor="middle">
+          IDENTITY BROKER / OP
+        </text>
+        <text class="dg-title" x="365" y="106" text-anchor="middle">
+          Tenant boundary
+        </text>
+        <text class="dg-sub" x="365" y="129" text-anchor="middle">
+          Verifies upstream issuer
+        </text>
+        <text class="dg-sub" x="365" y="149" text-anchor="middle">
+          Maps user to tenant_id
+        </text>
+        <text class="dg-mono-req" x="365" y="176" text-anchor="middle">
+          iss + sub + tenant_id
+        </text>
+
+        <path
+          class="dg-line-req"
+          d="M468 125H506"
+          marker-end="url(#fm-arrow-req)"
+        />
+
+        <rect
+          class="dg-box-req"
+          x="510"
+          y="54"
+          width="194"
+          height="142"
+          rx="6"
+        />
+        <text class="dg-kicker-req" x="524" y="80">
+          MULTI-TENANT API
+        </text>
+        <text class="dg-title" x="524" y="106">
+          Reading List API
+        </text>
+        <text class="dg-sub" x="524" y="130">
+          Scopes every DB query
+        </text>
+        <text class="dg-sub" x="524" y="149">
+          to token.tenant_id
+        </text>
+        <text class="dg-mono-res" x="524" y="176">
+          Blocks cross-tenant read
+        </text>
+      </svg>
+    )}
+
+    {id === "adv-metadata-interop" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 264"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+        <defs>
+          <marker
+            id="md-arrow-req"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-req" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+          <marker
+            id="md-arrow-res"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-res" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+        </defs>
+
+        <rect class="dg-box" x="16" y="42" width="156" height="122" rx="6" />
+        <text class="dg-kicker-req" x="94" y="70" text-anchor="middle">
+          CLIENT
+        </text>
+        <text class="dg-title" x="94" y="96" text-anchor="middle">
+          Reading List
+        </text>
+        <text class="dg-sub" x="94" y="119" text-anchor="middle">
+          Discovers config
+        </text>
+        <text class="dg-mono" x="94" y="141" text-anchor="middle">
+          no hardcoded URLs
+        </text>
+
+        <path
+          class="dg-line-req"
+          d="M172 80H202V50H236"
+          marker-end="url(#md-arrow-req)"
+        />
+        <path
+          class="dg-line-res"
+          d="M172 126H202V138H236"
+          marker-end="url(#md-arrow-res)"
+        />
+
+        <rect
+          class="dg-box-req"
+          x="240"
+          y="18"
+          width="464"
+          height="66"
+          rx="6"
+        />
+        <text class="dg-mono-req" x="256" y="42">
+          1. GET /.well-known/oauth-protected-resource (RFC 9728)
+        </text>
+        <text class="dg-sub" x="256" y="64">
+          API advertises trusted authorization_servers &amp; scopes_supported
+        </text>
+
+        <rect
+          class="dg-box-res"
+          x="240"
+          y="104"
+          width="464"
+          height="68"
+          rx="6"
+        />
+        <text class="dg-mono-res" x="256" y="128">
+          2. GET /.well-known/oauth-authorization-server (RFC 8414)
+        </text>
+        <text class="dg-sub" x="256" y="150">
+          AS advertises endpoints, jwks_uri, S256, PAR, DPoP &amp; RFC 9207 iss
+        </text>
+
+        <rect class="dg-zone" x="16" y="192" width="688" height="56" rx="6" />
+        <text class="dg-kicker" x="32" y="213">
+          INTEROPERABILITY PROFILES
+        </text>
+        <rect
+          class="dg-pill-req"
+          x="32"
+          y="220"
+          width="186"
+          height="22"
+          rx="4"
+        />
+        <text class="dg-mono-req" x="125" y="235" text-anchor="middle">
+          OAuth 2.1 (consolidated)
+        </text>
+        <rect class="dg-pill" x="234" y="220" width="212" height="22" rx="4" />
+        <text class="dg-mono" x="340" y="235" text-anchor="middle">
+          RFC 9068 (typ: at+jwt)
+        </text>
+        <rect
+          class="dg-pill-res"
+          x="462"
+          y="220"
+          width="226"
+          height="22"
+          rx="4"
+        />
+        <text class="dg-mono-res" x="575" y="235" text-anchor="middle">
+          FAPI 2.0 (PAR + DPoP/mTLS)
+        </text>
+      </svg>
+    )}
+
+    {id === "oauth-refresh-lifecycle" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 236"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+        <defs>
+          <marker
+            id="rl-arrow-req"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-req" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+          <marker
+            id="rl-arrow-res"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-res" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+        </defs>
+
+        <rect
+          class="dg-box-req"
+          x="16"
+          y="24"
+          width="202"
+          height="184"
+          rx="6"
+        />
+        <text class="dg-kicker-req" x="30" y="48">
+          1 · ACTIVE ACCESS
+        </text>
+        <text class="dg-title" x="30" y="74">
+          Use short-lived AT1
+        </text>
+        <text class="dg-mono-req" x="30" y="96">
+          exp: 10 minutes
+        </text>
+        <text class="dg-sub" x="30" y="122">
+          Calls Library API with
+        </text>
+        <text class="dg-sub" x="30" y="140">
+          Bearer AT1 until expiry
+        </text>
+        <text class="dg-mono" x="30" y="182">
+          AT1 expires → 401
+        </text>
+
+        <path
+          class="dg-line-req"
+          d="M218 116H256"
+          marker-end="url(#rl-arrow-req)"
+        />
+
+        <rect class="dg-box" x="260" y="24" width="200" height="184" rx="6" />
+        <text class="dg-kicker-req" x="274" y="48">
+          2 · REFRESH (/token)
+        </text>
+        <text class="dg-title" x="274" y="74">
+          POST refresh_token
+        </text>
+        <text class="dg-mono" x="274" y="96">
+          RT1 → AT2 + RT2
+        </text>
+        <text class="dg-sub" x="274" y="122">
+          No user prompt needed
+        </text>
+        <text class="dg-sub" x="274" y="140">
+          Same or narrower scope
+        </text>
+        <text class="dg-mono-req" x="274" y="182">
+          Repeats while active
+        </text>
+
+        <path
+          class="dg-line-res dg-dashed"
+          d="M460 116H498"
+          marker-end="url(#rl-arrow-res)"
+        />
+
+        <rect
+          class="dg-box-res"
+          x="502"
+          y="24"
+          width="202"
+          height="184"
+          rx="6"
+        />
+        <text class="dg-kicker-res" x="516" y="48">
+          3 · DISCONNECT
+        </text>
+        <text class="dg-title" x="516" y="74">
+          POST /revoke
+        </text>
+        <text class="dg-mono-res" x="516" y="96">
+          RFC 7009 → 200 OK
+        </text>
+        <text class="dg-sub" x="516" y="122">
+          Invalidates RT2 &amp; grant
+        </text>
+        <text class="dg-sub" x="516" y="140">
+          Future refresh → 400
+        </text>
+        <text class="dg-mono-res" x="516" y="182">
+          invalid_grant
+        </text>
+      </svg>
+    )}
+
+    {id === "oauth-endpoints-consent" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 244"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+
+        <rect
+          class="dg-zone-dashed"
+          x="16"
+          y="16"
+          width="688"
+          height="112"
+          rx="8"
+        />
+        <text class="dg-kicker-req" x="30" y="38">
+          FRONT CHANNEL (USER’S BROWSER)
+        </text>
+        <rect class="dg-box-req" x="30" y="50" width="318" height="64" rx="6" />
+        <text class="dg-mono-req" x="44" y="73">
+          GET /authorize (Authorization server)
+        </text>
+        <text class="dg-sub" x="44" y="95">
+          Sign-in &amp; consent · Approve or Deny
+        </text>
+        <rect
+          class="dg-box-res"
+          x="372"
+          y="50"
+          width="318"
+          height="64"
+          rx="6"
+        />
+        <text class="dg-mono-res" x="386" y="73">
+          GET /oauth/callback (Client)
+        </text>
+        <text class="dg-sub" x="386" y="95">
+          Receives ?code=&amp;state= or ?error=access_denied
+        </text>
+
+        <rect class="dg-zone" x="16" y="142" width="688" height="86" rx="8" />
+        <text class="dg-kicker-res" x="30" y="164">
+          BACK CHANNEL (DIRECT TLS · NO BROWSER ACCESS)
+        </text>
+        <rect class="dg-box" x="30" y="174" width="660" height="42" rx="6" />
+        <text class="dg-mono" x="44" y="200">
+          POST /token · Client auth + code_verifier → access_token &amp;
+          refresh_token
+        </text>
+      </svg>
+    )}
+
+    {id === "tokens-jws-vs-jwe" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 246"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+
+        <rect
+          class="dg-box-req"
+          x="16"
+          y="18"
+          width="332"
+          height="210"
+          rx="6"
+        />
+        <text class="dg-kicker-req" x="34" y="42">
+          JWS (RFC 7515) · 3 SEGMENTS
+        </text>
+        <rect class="dg-pill-req" x="34" y="56" width="84" height="26" rx="4" />
+        <text class="dg-mono-req" x="76" y="73" text-anchor="middle">
+          header
+        </text>
+        <rect
+          class="dg-pill-req"
+          x="128"
+          y="56"
+          width="96"
+          height="26"
+          rx="4"
+        />
+        <text class="dg-mono-req" x="176" y="73" text-anchor="middle">
+          payload
+        </text>
+        <rect class="dg-pill" x="234" y="56" width="96" height="26" rx="4" />
+        <text class="dg-mono" x="282" y="73" text-anchor="middle">
+          signature
+        </text>
+        <line class="dg-divider" x1="34" y1="100" x2="330" y2="100" />
+        <text class="dg-title" x="34" y="124">
+          Integrity + authenticity
+        </text>
+        <text class="dg-sub" x="34" y="147">
+          Payload is Base64url-readable (not secret)
+        </text>
+        <text class="dg-sub" x="34" y="168">
+          Verify with trusted JWKS + algorithm allowlist
+        </text>
+        <text class="dg-mono-req" x="34" y="200">
+          Standard for ID tokens &amp; JWT access tokens
+        </text>
+
+        <rect
+          class="dg-box-res"
+          x="372"
+          y="18"
+          width="332"
+          height="210"
+          rx="6"
+        />
+        <text class="dg-kicker-res" x="390" y="42">
+          JWE (RFC 7516) · 5 SEGMENTS
+        </text>
+        <rect
+          class="dg-pill-res"
+          x="390"
+          y="56"
+          width="52"
+          height="26"
+          rx="4"
+        />
+        <text class="dg-mono-res" x="416" y="73" text-anchor="middle">
+          hdr
+        </text>
+        <rect
+          class="dg-pill-res"
+          x="448"
+          y="56"
+          width="56"
+          height="26"
+          rx="4"
+        />
+        <text class="dg-mono-res" x="476" y="73" text-anchor="middle">
+          key
+        </text>
+        <rect class="dg-pill" x="510" y="56" width="38" height="26" rx="4" />
+        <text class="dg-mono" x="529" y="73" text-anchor="middle">
+          iv
+        </text>
+        <rect
+          class="dg-pill-res"
+          x="554"
+          y="56"
+          width="78"
+          height="26"
+          rx="4"
+        />
+        <text class="dg-mono-res" x="593" y="73" text-anchor="middle">
+          cipher
+        </text>
+        <rect class="dg-pill" x="638" y="56" width="48" height="26" rx="4" />
+        <text class="dg-mono" x="662" y="73" text-anchor="middle">
+          tag
+        </text>
+        <line class="dg-divider" x1="390" y1="100" x2="686" y2="100" />
+        <text class="dg-title" x="390" y="124">
+          Confidentiality + integrity
+        </text>
+        <text class="dg-sub" x="390" y="147">
+          Only recipient’s key can decrypt claims
+        </text>
+        <text class="dg-sub" x="390" y="168">
+          Nest JWS inside JWE to sign then encrypt
+        </text>
+        <text class="dg-mono-res" x="390" y="200">
+          Use when claims must stay private
+        </text>
+      </svg>
+    )}
+
+    {id === "tokens-introspection-revocation" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 244"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+        <defs>
+          <marker
+            id="ir-arrow-req"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-req" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+          <marker
+            id="ir-arrow-res"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-res" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+        </defs>
+
+        <rect class="dg-box-req" x="16" y="20" width="212" height="90" rx="6" />
+        <text class="dg-kicker-req" x="30" y="42">
+          LIBRARY API
+        </text>
+        <text class="dg-title" x="30" y="65">
+          Check live state
+        </text>
+        <text class="dg-mono-req" x="30" y="88">
+          POST /introspect
+        </text>
+
+        <path
+          class="dg-line-req"
+          d="M228 65H276"
+          marker-end="url(#ir-arrow-req)"
+        />
+
+        <rect class="dg-box" x="280" y="20" width="424" height="90" rx="6" />
+        <text class="dg-kicker-req" x="296" y="42">
+          RFC 7662 · INTROSPECTION RESPONSE
+        </text>
+        <text class="dg-mono" x="296" y="67">
+          {`{"active":true,"sub":"usr_mina_92","scope":"books:read"}`}
+        </text>
+        <text class="dg-sub" x="296" y="92">
+          Returns active: false immediately once expired or revoked
+        </text>
+
+        <rect
+          class="dg-box-res"
+          x="16"
+          y="134"
+          width="212"
+          height="90"
+          rx="6"
+        />
+        <text class="dg-kicker-res" x="30" y="156">
+          CLIENT (DISCONNECT)
+        </text>
+        <text class="dg-title" x="30" y="179">
+          End grant early
+        </text>
+        <text class="dg-mono-res" x="30" y="202">
+          POST /revoke
+        </text>
+
+        <path
+          class="dg-line-res"
+          d="M228 179H276"
+          marker-end="url(#ir-arrow-res)"
+        />
+
+        <rect class="dg-box" x="280" y="134" width="424" height="90" rx="6" />
+        <text class="dg-kicker-res" x="296" y="156">
+          RFC 7009 · REVOCATION RESPONSE
+        </text>
+        <text class="dg-title" x="296" y="181">
+          200 OK · Invalidates refresh token &amp; linked grant
+        </text>
+        <text class="dg-sub" x="296" y="205">
+          Returns 200 even if already invalid so attackers cannot probe tokens
+        </text>
+      </svg>
+    )}
+
+    {id === "tokens-key-rotation" && (
+      <svg
+        class="diagram-svg"
+        viewBox="0 0 720 236"
+        role="img"
+        aria-labelledby={`${titleId} ${descId}`}
+      >
+        <title id={titleId}>{info.title}</title>
+        <desc id={descId}>{info.desc}</desc>
+        <defs>
+          <marker
+            id="kr-arrow-req"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            markerWidth="8"
+            markerHeight="8"
+            refX="7"
+            refY="4"
+          >
+            <path class="dg-fill-req" d="M0 0.5L7.5 4 0 7.5z" />
+          </marker>
+        </defs>
+
+        <rect class="dg-box" x="16" y="24" width="204" height="186" rx="6" />
+        <text class="dg-kicker-req" x="30" y="48">
+          STAGE 1 · PUBLISH
+        </text>
+        <text class="dg-title" x="30" y="74">
+          Add k2 to JWKS
+        </text>
+        <rect
+          class="dg-pill-req"
+          x="30"
+          y="90"
+          width="176"
+          height="28"
+          rx="4"
+        />
+        <text class="dg-mono-req" x="118" y="108" text-anchor="middle">
+          JWKS: [k1, k2]
+        </text>
+        <text class="dg-sub" x="30" y="142">
+          Still signing with k1
+        </text>
+        <text class="dg-sub" x="30" y="162">
+          Caches warm up k2
+        </text>
+
+        <path
+          class="dg-line-req"
+          d="M220 117H256"
+          marker-end="url(#kr-arrow-req)"
+        />
+
+        <rect
+          class="dg-box-req"
+          x="260"
+          y="24"
+          width="200"
+          height="186"
+          rx="6"
+        />
+        <text class="dg-kicker-req" x="274" y="48">
+          STAGE 2 · SWITCH
+        </text>
+        <text class="dg-title" x="274" y="74">
+          Sign new tokens w/ k2
+        </text>
+        <rect
+          class="dg-pill-req"
+          x="274"
+          y="90"
+          width="172"
+          height="28"
+          rx="4"
+        />
+        <text class="dg-mono-req" x="360" y="108" text-anchor="middle">
+          JWKS: [k1, k2]
+        </text>
+        <text class="dg-sub" x="274" y="142">
+          New tokens use kid=k2
+        </text>
+        <text class="dg-sub" x="274" y="162">
+          Old k1 tokens still pass
+        </text>
+
+        <path
+          class="dg-line-req"
+          d="M460 117H496"
+          marker-end="url(#kr-arrow-req)"
+        />
+
+        <rect
+          class="dg-box-res"
+          x="500"
+          y="24"
+          width="204"
+          height="186"
+          rx="6"
+        />
+        <text class="dg-kicker-res" x="514" y="48">
+          STAGE 3 · RETIRE
+        </text>
+        <text class="dg-title" x="514" y="74">
+          Remove expired k1
+        </text>
+        <rect
+          class="dg-pill-res"
+          x="514"
+          y="90"
+          width="176"
+          height="28"
+          rx="4"
+        />
+        <text class="dg-mono-res" x="602" y="108" text-anchor="middle">
+          JWKS: [k2]
+        </text>
+        <text class="dg-sub" x="514" y="142">
+          Wait until all k1 expire
+        </text>
+        <text class="dg-sub" x="514" y="162">
+          Destroy k1 private key
         </text>
       </svg>
     )}

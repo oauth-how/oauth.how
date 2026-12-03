@@ -1,0 +1,46 @@
+---
+title: Deprecated and discouraged flows
+description: Identify legacy OAuth 2.0 grants and token practices retired by RFC 9700 and choose their modern replacements.
+track: security
+order: 22
+diagram: sec-deprecated-vs-modern
+references:
+  - label: RFC 9700 §2.1.2 · Implicit Grant (Deprecated)
+    url: https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1.2
+  - label: RFC 9700 §2.4 · Resource Owner Password Credentials Grant (Must Not Be Used)
+    url: https://www.rfc-editor.org/rfc/rfc9700.html#section-2.4
+  - label: RFC 9700 §4.3.2 · Access Tokens in URI Query Parameters
+    url: https://www.rfc-editor.org/rfc/rfc9700.html#section-4.3.2
+  - label: RFC 8628 · OAuth 2.0 Device Authorization Grant
+    url: https://www.rfc-editor.org/rfc/rfc8628.html
+---
+
+OAuth 2.0 was published in 2012, when browser security models and CORS support looked very different from today. [RFC 9700 (OAuth 2.0 Security Best Current Practice)](https://www.rfc-editor.org/rfc/rfc9700.html) formally retires several legacy grants and patterns that remain common in older tutorials.
+
+## Historical flows to retire
+
+| Legacy pattern (do not use)                       | Why it is unsafe                                                                      | Modern replacement                                           |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Implicit grant** (`response_type=token`)        | Exposes access tokens directly in browser URL fragments, history, and scripts         | **Authorization Code + PKCE (`S256`)**                       |
+| **Password grant / ROPC** (`grant_type=password`) | Hands user passwords to clients; breaks MFA, passkeys, SSO, and delegation boundaries | **Authorization Code + PKCE** or **Device Grant (RFC 8628)** |
+| **Access token in query** (`?access_token=`)      | Leaks bearer tokens into proxy logs, CDN logs, browser history, and `Referer`         | **`Authorization: Bearer <token>`** HTTP header              |
+| **Plain PKCE** (`code_challenge_method=plain`)    | Sends the raw verifier in the authorization URL, defeating interception protection    | **`code_challenge_method=S256`**                             |
+
+## Why the Implicit grant was retired
+
+The Implicit grant existed when browsers could not make cross-origin `POST /token` requests. Returning an access token directly in `#access_token=...` means the authorization server cannot confirm that the intended client received the token, tokens linger in browser history, and open redirectors turn directly into immediate access token theft. Every browser-based app should use **Authorization Code + PKCE (`S256`)** instead ([RFC 9700 §2.1.2](https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1.2)).
+
+## Why Resource Owner Password Credentials (ROPC) must not be used
+
+The `password` grant asks the client app to collect Mina’s username and password directly and forward them to `/token`. [RFC 9700 §2.4](https://www.rfc-editor.org/rfc/rfc9700.html#section-2.4) states that ROPC **must not be used**: it teaches users to type their credentials into third-party apps, widens the attack surface for credential theft, and cannot support modern passkeys, WebAuthn, or federated sign-in. For TVs or CLIs without a browser, use the **Device Authorization Grant ([RFC 8628](https://www.rfc-editor.org/rfc/rfc8628.html))**; for machine-to-machine services with no user, use **Client Credentials**.
+
+## Check your understanding
+
+A legacy single-page app currently uses `response_type=token` (the Implicit grant) to call the Library API. What is the recommended migration path?
+
+<details>
+  <summary>Reveal the answer</summary>
+  Migrate to the **Authorization Code flow with PKCE (`S256`)**—ideally behind a
+  Backend-for-Frontend (BFF) so tokens stay off the browser, or directly in the
+  SPA with short-lived tokens and rotated or sender-constrained refresh tokens.
+</details>
