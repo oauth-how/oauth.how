@@ -3,6 +3,7 @@ import {
   Braces,
   KeyRound,
   Network,
+  RefreshCw,
   Smartphone,
   UserRound,
 } from "@lucide/astro";
@@ -10,6 +11,7 @@ import FlowSimulation from "../components/FlowSimulation.astro";
 import { pkceFlow } from "../simulation/flows/authorization-code-pkce";
 import { oidcFlow } from "../simulation/flows/oidc-authorization-code";
 import { deviceFlow } from "../simulation/flows/device-authorization-grant";
+import { refreshRotationFlow } from "../simulation/flows/refresh-token-rotation";
 import PkceExplorer from "../components/PkceExplorer";
 import TokenInspector from "../components/TokenInspector";
 import SiteLayout from "../layouts/SiteLayout.astro";
@@ -17,14 +19,14 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 
 <SiteLayout
   title="Playground"
-  description="Step through OAuth Authorization Code with PKCE, OpenID Connect sign-in, Device Authorization Grant, derive PKCE S256 challenges, and verify a sample JWT with Web Crypto."
+  description="Step through OAuth Authorization Code with PKCE, OpenID Connect sign-in, Device Authorization Grant, Refresh Token Rotation, derive PKCE S256 challenges, and compare JWT, PASETO v4, and opaque tokens."
 >
   <div class="wrap page playground">
     <header class="page-intro">
       <h1>Playground</h1>
       <p>
         Inspect simulated OAuth and OpenID Connect exchanges, compute live PKCE
-        S256 challenges, and decode and verify a sample access token.
+        S256 challenges, and compare JWT, PASETO v4, and opaque token formats.
       </p>
     </header>
     <nav class="tool-nav" aria-label="Playground sections">
@@ -40,18 +42,23 @@ import SiteLayout from "../layouts/SiteLayout.astro";
         <Smartphone size={17} stroke-width={1.8} aria-hidden="true" />
         Device grant
       </a>
+      <a href="#refresh-rotation">
+        <RefreshCw size={17} stroke-width={1.8} aria-hidden="true" />
+        Refresh rotation
+      </a>
       <a href="#pkce-lab">
         <KeyRound size={17} stroke-width={1.8} aria-hidden="true" />
         PKCE S256 lab
       </a>
       <a href="#tokens">
         <Braces size={17} stroke-width={1.8} aria-hidden="true" />
-        JWT inspector
+        Token inspector
       </a>
     </nav>
     <FlowSimulation flow={pkceFlow} anchor="pkce" />
     <FlowSimulation flow={oidcFlow} anchor="oidc" />
     <FlowSimulation flow={deviceFlow} anchor="device" />
+    <FlowSimulation flow={refreshRotationFlow} anchor="refresh-rotation" />
     <section class="token-lab" id="pkce-lab" aria-labelledby="pkce-lab-heading">
       <h2 id="pkce-lab-heading">Compute a PKCE S256 challenge</h2>
       <p>
@@ -62,18 +69,19 @@ import SiteLayout from "../layouts/SiteLayout.astro";
       <PkceExplorer client:visible />
     </section>
     <section class="token-lab" id="tokens" aria-labelledby="token-heading">
-      <h2 id="token-heading">Inspect a JWT</h2>
+      <h2 id="token-heading">Inspect JWT, PASETO v4, and opaque tokens</h2>
       <p>
-        Read the decoded fields first. Then verify the signature with the lab’s
-        public key and see which claims the library API accepts at a fixed time.
-        The browser uses built-in sample tokens and makes no verification
-        requests.
+        Verify a sample JWT with Web Crypto, switch to PASETO{" "}
+        <code>v4.public</code> / <code>v4.local</code> to inspect version-locked
+        structure and authenticated footers, or simulate an RFC 7662{" "}
+        <code>/introspect</code> call for an opaque handle. Everything runs
+        locally with built-in sample tokens.
       </p>
       <TokenInspector client:visible />
       <p>
-        Explore how this compares with{" "}
+        Read the full comparison in{" "}
         <a href="/learn/jwt-paseto-and-opaque-tokens/">
-          PASETO and opaque tokens
+          JWT vs PASETO vs opaque tokens
         </a>
         .
       </p>

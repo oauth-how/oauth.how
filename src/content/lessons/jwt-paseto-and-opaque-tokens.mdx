@@ -1,6 +1,6 @@
 ---
 title: JWT vs PASETO vs opaque tokens
-description: Compare readable claims, cryptographic verification, and server-side token lookup.
+description: Compare readable claims, cryptographic verification, PASETO versioned primitives, and server-side opaque token lookup.
 track: tokens
 order: 11
 diagram: token-formats
@@ -17,28 +17,63 @@ references:
     url: https://github.com/paseto-standard/paseto-spec/blob/master/docs/01-Protocol-Versions/Version4.md
 ---
 
-A token's purpose tells you where to use it. Its format tells the intended consumer how it is represented and what processing it might need. An OAuth access token can be a JWT or an opaque handle. The definition of an OpenID Connect ID token requires a JWT.
+A token's purpose tells you where to use it. Its format tells the intended consumer how it is represented and what processing it might need. An OAuth access token can be a JWT, a PASETO, or an opaque handle. OpenID Connect ID tokens, by contrast, must be JWTs.
 
 ## Readability and cryptographic protection
 
-| Representation       | What the consumer can do                                                                                                                      |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| JWT carried in a JWS | Decode the encoded header and claims. Check integrity and authenticity using a trusted verification key and an allowed algorithm.             |
-| JWT carried in a JWE | Use the intended recipient’s key to decrypt authenticated ciphertext. Apply the application’s trust and claim validation rules to the result. |
-| PASETO `public`      | Read the message and verify its signature with a public key for the specified version.                                                        |
-| PASETO `local`       | Authenticate and decrypt the message using a shared symmetric key.                                                                            |
-| Opaque handle        | Present the identifier to a trusted token store or introspection service to learn its status and metadata.                                    |
+| Representation       | Wire layout                                    | What the consumer can do                                                                                                                      |
+| -------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| JWT carried in a JWS | `header.payload.signature` (3 segments)        | Decode the encoded header and claims. Check integrity and authenticity using a trusted verification key and an allowed algorithm.             |
+| JWT carried in a JWE | `hdr.key.iv.ciphertext.tag` (5 segments)       | Use the intended recipient’s key to decrypt authenticated ciphertext. Apply the application’s trust and claim validation rules to the result. |
+| PASETO `v4.public`   | `v4.public.<payload+sig>[.<footer_b64>]`       | Read the message and verify its Ed25519 signature with a public key fixed by version `v4`.                                                    |
+| PASETO `v4.local`    | `v4.local.<ciphertext>[.<footer_b64>]`         | Authenticate and decrypt the message using a shared symmetric key (XChaCha20-Poly1305 + BLAKE2b).                                             |
+| Opaque handle        | `opk_7f3a9d2c...` (random high-entropy string) | Present the identifier to a trusted token store or `/introspect` endpoint to learn its live status and metadata.                              |
 
-Base64url encoding makes bytes safe to carry in URLs and compact token strings. Anyone with a signed, unencrypted JWT can decode its claims. A signature protects integrity and can establish authenticity under the verifier’s key policy. Encryption protects confidentiality. A recipient that decrypts a token still has to apply the issuer, token type, and claim checks required by its protocol.
+Base64url encoding makes bytes safe to carry in URLs and compact token strings. Anyone holding a signed, unencrypted JWT or `v4.public` PASETO can decode its claims—signatures prove integrity and authenticity, not secrecy. Confidentiality requires encryption (`JWE` or `v4.local`) or an opaque handle that never carries claims on the wire.
 
-PASETO fixes its cryptographic choices by version and purpose. It has its own specification. [RFC 9068](https://www.rfc-editor.org/rfc/rfc9068.html) defines an interoperable OAuth profile for JWT access tokens. An issuer and API would need their own agreement to use PASETO as the representation of an access token.
+## Why PASETO exists alongside JWT
+
+JWT gives implementers wide cryptographic flexibility via the `alg` header, which historically led to real-world vulnerabilities (`alg: none` bypasses, RS256-to-HS256 key-confusion attacks, and weak cipher choices). [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725.html#section-3) addresses these pitfalls with strict validation rules, while **PASETO** removes algorithm negotiation from the token altogether:
+
+- **Version-locked primitives:** A `v4.public` token can only use Ed25519; a `v4.local` token can only use XChaCha20 + BLAKE2b MAC. There is no `alg` header for an attacker to tamper with.
+- **Authenticated optional footer:** Both `v4.public` and `v4.local` support an optional unencrypted footer (for example, `{"kid":"k4.pid.2026-01"}`) that is cryptographically bound into the signature or MAC. Verifiers can look up the right key safely without trusting an unauthenticated header.
+- **Interoperability trade-off:** [RFC 9068](https://www.rfc-editor.org/rfc/rfc9068.html) defines an interoperable OAuth profile for JWT access tokens supported by off-the-shelf gateways and identity providers. Using PASETO as an access token requires both the issuer and every resource server to agree on PASETO libraries.
+
+```text
+# Signed PASETO v4.public (payload is readable; Ed25519 signature appended)
+v4.public.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZSIsInN1YiI6InVzcl9taW5hXzkyIn0...<sig>.eyJraWQiOiJrNC5waWQuMjAyNi0wMSJ9
+
+# Encrypted PASETO v4.local (claims hidden on the wire; optional footer readable)
+v4.local.sJ9xK2mN8pQ4rT6vW0yZ...<authenticated-ciphertext>.eyJraWQiOiJrNC5saWQuMjAyNi0wMSJ9
+```
+
+## Opaque tokens and server-side state
+
+An **opaque access token** is a random, high-entropy handle (for example, `opk_9f2c7b1e4a8d...`) that carries no embedded claims. Clients and browsers cannot inspect its contents because there is nothing to decode—the token is purely a lookup key into the authorization server's token store.
+
+When the Library API receives an opaque bearer token, it calls the authorization server's [introspection endpoint](https://www.rfc-editor.org/rfc/rfc7662.html#section-2) (`POST /introspect`):
+
+```http
+POST /introspect HTTP/1.1
+Host: auth.example
+Authorization: Basic <api-credentials>
+Content-Type: application/x-www-form-urlencoded
+
+token=opk_9f2c7b1e4a8d...&token_type_hint=access_token
+```
+
+The authorization server responds with live metadata (`{"active": true, "sub": "usr_mina_92", "scope": "books:read", "aud": "https://api.library.example", "exp": 1735689900}`) or `{"active": false}` if the token has expired or been revoked.
 
 ## Verify, look up, and revoke
 
-A resource server can verify a signed token locally if it has trusted keys and uses the correct validation rules. For a JWT access token, checks include token type, trusted issuer, intended audience, expiration, and signature. A valid signature alone leaves the API's scope and resource authorization checks to perform.
+| Decision factor                | JWT (JWS)                                | PASETO (`v4.public` / `v4.local`)    | Opaque handle + `/introspect`          |
+| ------------------------------ | ---------------------------------------- | ------------------------------------ | -------------------------------------- |
+| **Local stateless validation** | Yes (via cached JWKS)                    | Yes (via versioned key)              | No (requires store/introspection call) |
+| **Immediate revocation**       | Needs short `exp` or denylist/introspect | Needs short `exp` or denylist        | Yes (immediate on next lookup)         |
+| **Hides claims from client**   | Only with JWE                            | Yes with `v4.local`                  | Always (nothing on the wire)           |
+| **Algorithm-confusion risk**   | Must enforce strict allowlist (RFC 8725) | Eliminated by versioned suite        | Not applicable (no client crypto)      |
+| **Ecosystem interoperability** | Broadest (RFC 9068, OIDC, API gateways)  | Growing; best in first-party systems | Supported by OAuth + RFC 7662          |
 
-With [OAuth token introspection](https://www.rfc-editor.org/rfc/rfc7662.html#section-2), an authorized consumer asks the authorization server for the token’s active state and applicable metadata. Introspection supports opaque handles and can also be used for structured tokens when the deployment supports it.
+A resource server verifying a structured token locally must still enforce token type, trusted issuer, intended audience, expiration, and signature—and a valid signature alone never replaces scope and resource authorization checks. Local verification cannot observe early revocation; pair short lifetimes with `/revoke` on disconnect, or use opaque tokens with `/introspect` when immediate revocation or zero claim exposure at the edge is required.
 
-Local verification with only a token, trusted keys, and a clock cannot observe an early revocation. An API that needs to learn about revocation before expiry needs current state or a revocation signal. Introspection gives a view of token state at the time of the call. Caching that result can delay enforcement. Short-lived tokens limit how long stale authorization can persist.
-
-[Try the token inspector](/playground/#tokens) to compare readable claims with a working signature and claim check.
+[Compare JWT, PASETO v4, and Opaque introspection in the playground](/playground/#tokens).

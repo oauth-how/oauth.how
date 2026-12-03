@@ -1,5 +1,5 @@
 ---
-import { ChevronRight } from "@lucide/astro";
+import { ChevronDown, ChevronRight, ListOrdered } from "@lucide/astro";
 import { getCollection, render } from "astro:content";
 import FlowSimulation from "../../components/FlowSimulation.astro";
 import LessonDiagram from "../../components/LessonDiagram.astro";
@@ -13,23 +13,64 @@ export async function getStaticPaths() {
   );
   return lessons.map((lesson, index) => ({
     params: { lesson: lesson.id },
-    props: { lesson, previous: lessons[index - 1], next: lessons[index + 1] },
+    props: {
+      lesson,
+      previous: lessons[index - 1],
+      next: lessons[index + 1],
+      allLessons: lessons,
+    },
   }));
 }
 
-const { lesson, previous, next } = Astro.props;
+const { lesson, previous, next, allLessons } = Astro.props;
 const { Content } = await render(lesson);
 const flow = lesson.data.simulation ? flows[lesson.data.simulation] : undefined;
 const track = curriculum.find(({ id }) => id === lesson.data.track);
+const chapters = curriculum.map((item, index) => ({
+  ...item,
+  number: String(index + 1).padStart(2, "0"),
+  lessons: allLessons.filter((entry) => entry.data.track === item.id),
+}));
 ---
 
 <SiteLayout title={lesson.data.title} description={lesson.data.description}>
   <div class="wrap page lesson">
-    <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="/learn/">Learn</a>
-      <ChevronRight size={15} stroke-width={1.8} aria-hidden="true" />
-      <a href={`/learn/#${lesson.data.track}`}>{track?.title}</a>
-    </nav>
+    <div class="lesson-topbar">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/learn/">Learn</a>
+        <ChevronRight size={15} stroke-width={1.8} aria-hidden="true" />
+        <a href={`/learn/#${lesson.data.track}`}>{track?.title}</a>
+      </nav>
+      <details class="lesson-menu">
+        <summary>
+          <ListOrdered size={15} stroke-width={1.8} aria-hidden="true" />
+          All lessons ({allLessons.length})
+          <ChevronDown size={15} stroke-width={1.8} aria-hidden="true" />
+        </summary>
+        <nav class="lesson-menu-panel" aria-label="Curriculum menu">
+          {chapters.map((chapter) => (
+            <div class="lesson-menu-group">
+              <p class="lesson-menu-chapter">
+                <span>{chapter.number}</span> {chapter.title}
+              </p>
+              <ol>
+                {chapter.lessons.map((entry) => (
+                  <li>
+                    <a
+                      href={`/learn/${entry.id}/`}
+                      aria-current={entry.id === lesson.id ? "page" : undefined}
+                    >
+                      <span>{String(entry.data.order).padStart(2, "0")}</span>
+                      {entry.data.title}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </nav>
+      </details>
+    </div>
     <article>
       <header class="page-intro">
         <h1>{lesson.data.title}</h1>

@@ -50,3 +50,48 @@ test("derives live PKCE S256 challenges in the browser", async ({ page }) => {
   await expect(status).toContainText("Valid RFC 7636 verifier");
   await expect(pkceLab).toContainText("code_challenge_method=S256");
 });
+
+test("compares PASETO v4 and opaque token introspection modes", async ({
+  page,
+}) => {
+  await page.goto("/playground/#tokens");
+  const lab = page.locator("#tokens");
+
+  await lab.getByRole("tab", { name: "PASETO (v4)" }).click();
+  await lab
+    .getByRole("combobox", { name: "PASETO mode" })
+    .selectOption("v4-local");
+  await expect(lab.locator(".token-fields")).toContainText(
+    "Ciphertext is opaque on the wire",
+  );
+  await lab.getByRole("button", { name: "Decrypt with API key" }).click();
+  await expect(lab.getByRole("status")).toContainText("Decrypted & accepted.");
+  await expect(lab.locator(".token-fields")).toContainText("usr_mina_92");
+
+  await lab.getByRole("tab", { name: "Opaque + /introspect" }).click();
+  await lab
+    .getByRole("combobox", { name: "Opaque token state" })
+    .selectOption("revoked");
+  await lab.getByRole("button", { name: "Call POST /introspect" }).click();
+  await expect(lab.getByRole("status")).toContainText("Inactive.");
+  await expect(lab.locator(".token-fields")).toContainText('"active": false');
+});
+
+test("filters curriculum lessons and opens the in-lesson menu", async ({
+  page,
+}) => {
+  await page.goto("/learn/");
+  const filter = page.getByLabel("Filter lessons");
+  await expect(filter).toBeVisible();
+  await filter.fill("PASETO");
+  await expect(page.locator("[data-filter-count]")).toContainText(
+    "1 of 28 matching",
+  );
+
+  await page.goto("/learn/jwt-paseto-and-opaque-tokens/");
+  const menu = page.locator(".lesson-menu");
+  await menu.locator("summary").click();
+  await expect(menu.locator('a[aria-current="page"]')).toContainText(
+    "JWT vs PASETO vs opaque tokens",
+  );
+});

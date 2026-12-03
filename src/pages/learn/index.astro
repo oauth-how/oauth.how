@@ -66,6 +66,18 @@ const chapters = curriculum.map((track, index) => ({
         </ol>
       </nav>
       <div class="chapter-list">
+        <div class="page-filter" data-filter-bar hidden>
+          <label for="learn-filter">Filter lessons</label>
+          <input
+            id="learn-filter"
+            type="search"
+            placeholder="Filter 28 lessons by title or topic (e.g. PKCE, PASETO, DPoP)…"
+            autocomplete="off"
+          />
+          <span class="filter-count" data-filter-count aria-live="polite">
+            {lessons.length} lessons
+          </span>
+        </div>
         {chapters.map(
           ({ id, title, level, topics, number, icon: Icon, lessons }) => (
             <section class="chapter" id={id} aria-labelledby={`${id}-heading`}>
@@ -133,4 +145,48 @@ const chapters = curriculum.map((track, index) => ({
       </div>
     </div>
   </div>
+  <script is:inline>
+    (() => {
+      const bar = document.querySelector("[data-filter-bar]");
+      const input = document.getElementById("learn-filter");
+      const count = document.querySelector("[data-filter-count]");
+      if (
+        !(bar instanceof HTMLElement) ||
+        !(input instanceof HTMLInputElement) ||
+        !(count instanceof HTMLElement)
+      ) {
+        return;
+      }
+      bar.hidden = false;
+      const chapters = Array.from(document.querySelectorAll(".chapter"));
+      const total = document.querySelectorAll(".chapter-lessons > li").length;
+      input.addEventListener("input", () => {
+        const q = input.value.trim().toLowerCase();
+        let visible = 0;
+        for (const chapter of chapters) {
+          const items = Array.from(
+            chapter.querySelectorAll(".chapter-lessons > li"),
+          );
+          const heading =
+            chapter.querySelector("h2")?.textContent?.toLowerCase() ?? "";
+          let chapterMatches = 0;
+          for (const item of items) {
+            const text = `${heading} ${item.textContent ?? ""}`.toLowerCase();
+            const match = !q || text.includes(q);
+            item.hidden = !match;
+            if (match) {
+              chapterMatches += 1;
+              visible += 1;
+            }
+          }
+          if (chapter instanceof HTMLElement) {
+            chapter.hidden = chapterMatches === 0;
+          }
+        }
+        count.textContent = q
+          ? `${visible} of ${total} matching`
+          : `${total} lessons`;
+      });
+    })();
+  </script>
 </SiteLayout>

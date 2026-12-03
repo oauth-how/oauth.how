@@ -15,6 +15,42 @@
   box-shadow: var(--shadow);
   overflow: clip;
 }
+.token-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: light-dark(#eef4fa, #142138);
+}
+.token-mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.35rem;
+  padding: 0.35rem 0.78rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 640;
+  cursor: pointer;
+}
+.token-mode-tab:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.token-mode-tab.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+.token-mode-tab:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
 .token-controls {
   display: flex;
   flex-wrap: wrap;

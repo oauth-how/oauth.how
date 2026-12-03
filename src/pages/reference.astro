@@ -233,6 +233,18 @@ const specifications = [
         </ul>
       </nav>
       <div class="prose reference-body">
+        <div class="page-filter" data-filter-bar hidden>
+          <label for="reference-filter">Filter reference</label>
+          <input
+            id="reference-filter"
+            type="search"
+            placeholder="Filter terms, parameters, and RFCs (e.g. PKCE, DPoP, 9700)…"
+            autocomplete="off"
+          />
+          <span class="filter-count" data-filter-count aria-live="polite">
+            All entries
+          </span>
+        </div>
         <h2 id="terms">Terminology</h2>
         <dl class="definitions">
           {definitions.map(([term, definition]) => (
@@ -350,4 +362,35 @@ const specifications = [
       </div>
     </div>
   </div>
+  <script is:inline>
+    (() => {
+      const bar = document.querySelector("[data-filter-bar]");
+      const input = document.getElementById("reference-filter");
+      const count = document.querySelector("[data-filter-count]");
+      if (
+        !(bar instanceof HTMLElement) ||
+        !(input instanceof HTMLInputElement) ||
+        !(count instanceof HTMLElement)
+      ) {
+        return;
+      }
+      bar.hidden = false;
+      const entries = Array.from(
+        document.querySelectorAll(".definitions > div, .spec-list > li"),
+      );
+      input.addEventListener("input", () => {
+        const q = input.value.trim().toLowerCase();
+        let visible = 0;
+        for (const entry of entries) {
+          const match =
+            !q || (entry.textContent ?? "").toLowerCase().includes(q);
+          if (entry instanceof HTMLElement) entry.hidden = !match;
+          if (match) visible += 1;
+        }
+        count.textContent = q
+          ? `${visible} of ${entries.length} matching`
+          : "All entries";
+      });
+    })();
+  </script>
 </SiteLayout>
