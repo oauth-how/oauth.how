@@ -278,6 +278,12 @@ test("lines up desktop navigation and keeps the tools usable on mobile", async (
   expect(new Set(rows.slice(4)).size).toBe(1);
   expect(rows[4]).toBeGreaterThan(rows[0] ?? 0);
 
+  await expect(
+    page
+      .locator("#oidc")
+      .getByRole("link", { name: "Try it live with Permesi" }),
+  ).toHaveAttribute("href", "https://permesi.oauth.how/");
+
   const nav = page.getByRole("navigation", { name: "Main navigation" });
   const navBox = await nav.boundingBox();
   const theme = await page.locator(".theme-toggle").boundingBox();

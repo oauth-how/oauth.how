@@ -1,5 +1,6 @@
 ---
 import {
+  ArrowUpRight,
   Braces,
   Compass,
   KeyRound,
@@ -69,7 +70,14 @@ import SiteLayout from "../layouts/SiteLayout.astro";
       </a>
     </nav>
     <FlowSimulation flow={pkceFlow} anchor="pkce" />
-    <FlowSimulation flow={oidcFlow} anchor="oidc" />
+    <FlowSimulation flow={oidcFlow} anchor="oidc">
+      <p slot="actions">
+        <a class="button secondary" href="https://permesi.oauth.how/">
+          Try it live with Permesi
+          <ArrowUpRight size={16} stroke-width={1.8} aria-hidden="true" />
+        </a>
+      </p>
+    </FlowSimulation>
     <FlowSimulation flow={deviceFlow} anchor="device" />
     <FlowSimulation flow={refreshRotationFlow} anchor="refresh-rotation" />
     <FlowSimulation flow={parDpopFlow} anchor="par-dpop" />

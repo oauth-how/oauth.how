@@ -22,6 +22,7 @@ const { flow, anchor = flow.id, heading = flow.title } = Astro.props;
     Step through the exchange and inspect the HTTP excerpts. All hosts and
     credentials are fictional.
   </p>
+  <slot name="actions" />
   <SimulationPlayer flow={flow} client:visible />
   <StaticSequence flow={flow} />
 </section>
