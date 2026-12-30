@@ -17,6 +17,7 @@ import {
 } from "../lib/token-experiment";
 import { samples } from "../lib/token-samples";
 import "../styles/tokens.css";
+import JsonCode from "./JsonCode";
 
 type FormatMode = "jwt" | "paseto" | "opaque";
 type Scenario = keyof typeof samples;
@@ -24,7 +25,6 @@ type PasetoScenario = "v4-public" | "v4-local";
 type OpaqueScenario = "active" | "revoked";
 
 const scenarios = Object.keys(samples) as Scenario[];
-const json = (value: unknown) => JSON.stringify(value, null, 2);
 const showTime = (time: number) =>
   new Date(time * 1000).toISOString().replace(".000Z", "Z");
 
@@ -290,7 +290,7 @@ export default function TokenInspector() {
               Decoded header
             </h3>
             <pre>
-              <code>{json(decoded().header)}</code>
+              <JsonCode value={decoded().header} />
             </pre>
           </div>
           <div>
@@ -299,7 +299,7 @@ export default function TokenInspector() {
               Decoded claims
             </h3>
             <pre>
-              <code>{json(decoded().payload)}</code>
+              <JsonCode value={decoded().payload} />
             </pre>
           </div>
         </div>
@@ -389,12 +389,9 @@ export default function TokenInspector() {
               Version, purpose &amp; footer
             </h3>
             <pre>
-              <code>
-                {json({
-                  ...paseto().envelope,
-                  footer: paseto().footer,
-                })}
-              </code>
+              <JsonCode
+                value={{ ...paseto().envelope, footer: paseto().footer }}
+              />
             </pre>
           </div>
           <div>
@@ -405,11 +402,18 @@ export default function TokenInspector() {
                 : "Encrypted payload"}
             </h3>
             <pre>
-              <code>
-                {paseto().readableBeforeAction || pasetoChecked()
-                  ? json(paseto().claims)
-                  : "// Ciphertext is opaque on the wire.\n// Only the intended recipient holding\n// symmetric key k4.lid.2025-01 can decrypt it."}
-              </code>
+              <Show
+                when={paseto().readableBeforeAction || pasetoChecked()}
+                fallback={
+                  <code>
+                    {
+                      "// Ciphertext is opaque on the wire.\n// Only the intended recipient holding\n// symmetric key k4.lid.2025-01 can decrypt it."
+                    }
+                  </code>
+                }
+              >
+                <JsonCode value={paseto().claims} />
+              </Show>
             </pre>
           </div>
         </div>
@@ -479,11 +483,18 @@ export default function TokenInspector() {
               RFC 7662 /introspect response
             </h3>
             <pre>
-              <code>
-                {opaqueChecked()
-                  ? json(opaque().introspection)
-                  : '// Click "Call POST /introspect" to query\n// auth.example for live token state.'}
-              </code>
+              <Show
+                when={opaqueChecked()}
+                fallback={
+                  <code>
+                    {
+                      '// Click "Call POST /introspect" to query\n// auth.example for live token state.'
+                    }
+                  </code>
+                }
+              >
+                <JsonCode value={opaque().introspection} />
+              </Show>
             </pre>
           </div>
         </div>

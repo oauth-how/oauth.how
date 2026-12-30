@@ -1,0 +1,45 @@
+---
+import { Code } from "astro:components";
+import { Copy } from "@lucide/astro";
+
+interface Props {
+  title: string;
+  description: string;
+  code: string;
+}
+const { title, description, code } = Astro.props;
+---
+
+<section class="terminal-example" data-terminal-example>
+  <div class="terminal-example-head">
+    <h3>{title}</h3>
+    <button class="button secondary" type="button" data-copy-command hidden>
+      <Copy size={15} aria-hidden="true" />
+      Copy
+    </button>
+  </div>
+  <p>{description}</p>
+  <Code lang="bash" theme="github-dark" code={code} wrap />
+  <p class="sr-only" role="status" data-copy-status></p>
+</section>
+
+<script>
+  for (const example of document.querySelectorAll("[data-terminal-example]")) {
+    const button = example.querySelector<HTMLButtonElement>(
+      "[data-copy-command]",
+    );
+    const status = example.querySelector("[data-copy-status]");
+    const code = example.querySelector("pre code");
+    if (!button || !status || !code || !navigator.clipboard) continue;
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      status.textContent = "";
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? "");
+        status.textContent = "Command copied.";
+      } catch {
+        status.textContent = "Select the command and copy it manually.";
+      }
+    });
+  }
+</script>

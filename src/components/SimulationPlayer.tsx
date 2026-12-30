@@ -1,3 +1,4 @@
+import HttpCode from "./HttpCode";
 import {
   createEffect,
   createMemo,
@@ -272,7 +273,7 @@ export default function SimulationPlayer(props: {
                   tabIndex={props.compact ? 0 : undefined}
                   aria-label="HTTP request excerpt"
                 >
-                  <code>{formatRequest(request())}</code>
+                  <HttpCode text={formatRequest(request())} />
                 </pre>
               </div>
             )}
@@ -292,7 +293,7 @@ export default function SimulationPlayer(props: {
                   tabIndex={props.compact ? 0 : undefined}
                   aria-label="HTTP response excerpt"
                 >
-                  <code>{formatResponse(response())}</code>
+                  <HttpCode text={formatResponse(response())} />
                 </pre>
               </div>
             )}

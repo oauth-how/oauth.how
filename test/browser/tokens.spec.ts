@@ -122,3 +122,37 @@ test("recommends OAuth flows in the Flow Picker and filters reference checklist"
     "Authorization Server",
   );
 });
+
+test("inspects a pasted token and checks its signature locally", async ({
+  page,
+}) => {
+  await page.goto("/playground/#tokens");
+  await page.getByRole("link", { name: "Inspect your own token" }).click();
+  await expect(page).toHaveURL(/\/tools\/#token-inspector$/);
+  const tool = page.locator("#token-inspector");
+  const token = tool.getByLabel("Token", { exact: true });
+  await tool.getByRole("button", { name: "Load sample JWT" }).click();
+  const sample = await token.inputValue();
+  await expect(tool.getByLabel("Claims", { exact: true })).toContainText(
+    "books:read",
+  );
+  await expect(tool.locator(".syntax-key").first()).toBeVisible();
+  await tool.getByLabel("Expected audience").fill("https://other.example");
+  await expect(tool.locator(".workbench-claims")).toContainText(
+    "Missing or different from expected",
+  );
+  await tool.getByRole("button", { name: "Verify signature" }).click();
+  await expect(
+    tool.getByText("Signature matches the supplied public key."),
+  ).toBeVisible();
+
+  await tool.getByRole("button", { name: "Clear" }).click();
+  await expect(token).toBeEmpty();
+  await token.fill("Bearer " + sample);
+  await tool.getByRole("button", { name: "Inspect token" }).click();
+  await expect(tool.getByLabel("Claims", { exact: true })).toContainText(
+    "books:read",
+  );
+  await page.reload();
+  await expect(token).toBeEmpty();
+});

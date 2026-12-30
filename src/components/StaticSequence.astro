@@ -1,4 +1,5 @@
 ---
+import HttpCode from "./HttpCode";
 import { formatRequest, formatResponse } from "../simulation/http";
 import type { Flow } from "../simulation/schema";
 
@@ -27,8 +28,8 @@ const label = (id: string) =>
             <strong>Security</strong> {event.security}
           </p>
         )}
-        {event.request && <pre><code>{formatRequest(event.request)}</code></pre>}
-        {event.response && <pre><code>{formatResponse(event.response)}</code></pre>}
+        {event.request && <pre><HttpCode text={formatRequest(event.request)} /></pre>}
+        {event.response && <pre><HttpCode text={formatResponse(event.response)} /></pre>}
         <p>
           {event.references.map((ref, index) => (
             <>

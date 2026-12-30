@@ -258,3 +258,38 @@ test("keeps homepage hero copy and compact demo height stable across all steps",
     expect(currentDetail?.height).toBe(initialDetail?.height);
   }
 });
+
+test("lines up desktop navigation and keeps the tools usable on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await page.goto("/playground/");
+  const links = page
+    .getByRole("navigation", { name: "Playground sections" })
+    .getByRole("link");
+  const rows = await links.evaluateAll((items) =>
+    items.reduce<number[]>(
+      (ys, item) => [...ys, item.getBoundingClientRect().top],
+      [],
+    ),
+  );
+  expect(rows).toHaveLength(8);
+  expect(new Set(rows.slice(0, 4)).size).toBe(1);
+  expect(new Set(rows.slice(4)).size).toBe(1);
+  expect(rows[4]).toBeGreaterThan(rows[0] ?? 0);
+
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  const navBox = await nav.boundingBox();
+  const theme = await page.locator(".theme-toggle").boundingBox();
+  expect(navBox && theme && theme.x - navBox.x - navBox.width).toBeLessThan(32);
+  await nav.getByRole("link", { name: "Tools", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tools");
+  await expect(
+    page.locator(".terminal-example pre span[style]").first(),
+  ).toBeVisible();
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+});

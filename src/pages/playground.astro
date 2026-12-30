@@ -104,9 +104,15 @@ import SiteLayout from "../layouts/SiteLayout.astro";
         <code>/introspect</code> call for an opaque handle. Everything runs
         locally with built-in sample tokens.
       </p>
+      <p>
+        <a class="button secondary" href="/tools/#token-inspector">
+          Inspect your own token
+        </a>
+      </p>
       <TokenInspector client:visible />
       <p>
-        Read the full comparison in{" "}
+        Try real requests with <a href="/tools/#curl">curl</a>, or read the full
+        comparison in{" "}
         <a href="/learn/jwt-paseto-and-opaque-tokens/">
           JWT vs PASETO vs opaque tokens
         </a>

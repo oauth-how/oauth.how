@@ -18,7 +18,7 @@ Crypto keep the runtime dependencies focused on hydration and rendering.
 | Simulation engine             | Pure playback state transitions given a state, action, and step count                     |
 | SolidJS player                | Scheduling, keyboard-operable controls, live step summary, and the HTTP inspector         |
 | SVG diagram                   | Lifelines, direction, actor highlighting, and a short Web Animations API packet animation |
-| Token experiment              | Browser-local decoding and Web Crypto verification of known samples                       |
+| Token experiment              | Browser-local token inspection and Web Crypto signature checks                            |
 
 Build-time schemas catch missing fields and invalid actor relationships.
 The lesson template resolves optional simulation IDs. MDX authors can
@@ -58,5 +58,8 @@ client authentication and the wording of protocol requirements.
 
 The first trace models one successful grant with a confidential web client
 and one issuer. Authentication screens, token storage, and API internals
-remain in the narrative. The token exercise uses a pinned demo key and a
-fixed clock. It is scoped to the example's claims and has no key discovery.
+remain in the narrative. The Playground token exercise uses a pinned demo key and a fixed clock.
+The Tools page takes pasted tokens and public JWKs or JWKS in tab memory.
+It checks RS256 or ES256 signatures separately from issuer, audience, and
+time claims. It never fetches keys or sends a token to an issuer. The curl
+examples are static, syntax-highlighted commands for learners to run.

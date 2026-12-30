@@ -349,8 +349,8 @@
   margin-bottom: 1rem;
 }
 .tool-nav {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.5rem;
   padding-bottom: var(--space-5);
   border-bottom: 1px solid var(--border);
@@ -359,7 +359,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.42rem;
-  padding: 0.32rem 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.65rem;
   background: var(--subtle);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -370,6 +371,11 @@
 .tool-nav a:hover {
   border-color: var(--accent);
   background: var(--accent-wash);
+}
+@media (max-width: 47rem) {
+  .tool-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .playground .lesson-simulation {
   margin-top: var(--space-6);

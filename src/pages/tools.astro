@@ -1,0 +1,71 @@
+---
+import { ArrowUpRight, Braces, KeyRound, Terminal } from "@lucide/astro";
+import CommandExample from "../components/CommandExample.astro";
+import TokenWorkbench from "../components/TokenWorkbench";
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { curlExamples } from "../lib/curl-examples";
+import "../styles/tools.css";
+---
+
+<SiteLayout
+  title="Tools"
+  description="Inspect your own tokens in your browser, check JWT signatures with a public key, and follow an OAuth authorization code exchange with curl."
+>
+  <div class="wrap page tools-page">
+    <header class="page-intro">
+      <h1>Tools</h1>
+      <p>
+        Inspect a token you obtained from a test app, or follow the
+        authorization code flow from your terminal.
+      </p>
+    </header>
+    <nav class="tool-nav tools-jump" aria-label="Tools sections">
+      <a href="#token-inspector">
+        <Braces size={17} aria-hidden="true" /> Token inspector
+      </a>
+      <a href="#curl">
+        <Terminal size={17} aria-hidden="true" /> curl examples
+      </a>
+      <a href="/playground/#pkce-lab">
+        <KeyRound size={17} aria-hidden="true" /> PKCE calculator
+      </a>
+    </nav>
+
+    <section
+      class="token-lab"
+      id="token-inspector"
+      aria-labelledby="inspect-heading"
+    >
+      <h2 id="inspect-heading">Inspect your own token</h2>
+      <p>
+        Paste a token to read its format and claims. Inputs stay in this tab.
+        Use a test token and a trusted public key for signature checks.
+      </p>
+      <TokenWorkbench client:load />
+      <p>
+        See the <a href="/playground/#tokens">guided token examples</a> for
+        simulated PASETO verification and opaque-token introspection.
+      </p>
+    </section>
+
+    <section class="token-lab" id="curl" aria-labelledby="curl-heading">
+      <h2 id="curl-heading">Follow the exchange with curl</h2>
+      <p>
+        Run the steps in order in the same Bash or Zsh session with{" "}
+        <code>curl</code>, <code>jq</code>, and <code>openssl</code>. Use your
+        own test app and complete login and consent in the browser.
+      </p>
+      <div class="terminal-examples">
+        {curlExamples.map((example) => (
+          <CommandExample {...example} />
+        ))}
+      </div>
+      <p>
+        <a href="https://permesi.oauth.how/" class="tools-live-link">
+          Try the live Permesi walkthrough{" "}
+          <ArrowUpRight size={15} aria-hidden="true" />
+        </a>
+      </p>
+    </section>
+  </div>
+</SiteLayout>

@@ -1,0 +1,63 @@
+.tools-page .page-intro {
+  margin-bottom: 1rem;
+}
+
+.tools-jump {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.terminal-examples {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.terminal-example {
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  background: var(--surface);
+}
+
+.terminal-example-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.terminal-example .button {
+  min-height: 2.35rem;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.84rem;
+}
+
+.terminal-example .button[hidden] {
+  display: none;
+}
+
+.terminal-example p {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  max-width: var(--measure);
+}
+
+.terminal-example pre {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+}
+
+.tools-live-link {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+@media (max-width: 42rem) {
+  .tools-jump {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

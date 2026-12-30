@@ -9,14 +9,14 @@ export type ValidationResult =
   | { ok: true; signature: "valid" }
   | { ok: false; signature: "valid" | "invalid" | "unchecked"; reason: string };
 
-function base64url(segment: string): Uint8Array<ArrayBuffer> {
+export function base64url(segment: string): Uint8Array<ArrayBuffer> {
   if (!/^[A-Za-z0-9_-]+$/.test(segment))
     throw new Error("Expected a base64url segment.");
   const bytes = atob(segment.replaceAll("-", "+").replaceAll("_", "/"));
   return Uint8Array.from(bytes, (byte) => byte.charCodeAt(0));
 }
 
-function decodeObject(segment: string): Fields {
+export function decodeObject(segment: string): Fields {
   const data: unknown = JSON.parse(
     new TextDecoder("utf-8", { fatal: true }).decode(base64url(segment)),
   );
